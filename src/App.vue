@@ -1,7 +1,7 @@
 <template>
   <div id="app" class="app" :class="{ scrolling: isScrolling }">
     <PageLoader @loaded="onLoaded" />
-    <HeaderNav @navigate="scrollToSection" />
+    <HeaderNav :activeSection="currentSection" @navigate="scrollToSection" />
     <SidebarNav :activeSection="currentSection" @navigate="scrollToSection" />
 
     <main class="sections-container" :class="{ loaded: isLoaded }">
@@ -11,15 +11,19 @@
       <PlatformSection />
       <ContactSection />
     </main>
+
+    <MiniPlayer />
   </div>
 </template>
 
 <script setup>
-import { ref } from 'vue'
+import { ref, provide, onMounted, onUnmounted } from 'vue'
 import { useScroll } from './composables/useScroll'
+import { useAudioEngine } from './composables/useAudioEngine'
 import PageLoader from './components/common/PageLoader.vue'
 import HeaderNav from './components/common/HeaderNav.vue'
 import SidebarNav from './components/common/SidebarNav.vue'
+import MiniPlayer from './components/common/MiniPlayer.vue'
 import HomeSection from './components/sections/HomeSection.vue'
 import AboutSection from './components/sections/AboutSection.vue'
 import AlbumSection from './components/sections/AlbumSection.vue'
@@ -28,6 +32,23 @@ import ContactSection from './components/sections/ContactSection.vue'
 
 const isLoaded = ref(false)
 const { currentSection, isScrolling, scrollToSection } = useScroll(5)
+
+const audio = useAudioEngine()
+provide('audio', audio)
+
+// Minimal cursor glow — just updates CSS variables, no animation loop
+const onPointerMove = (e) => {
+  document.body.style.setProperty('--cursor-x', e.clientX + 'px')
+  document.body.style.setProperty('--cursor-y', e.clientY + 'px')
+}
+
+onMounted(() => {
+  document.addEventListener('pointermove', onPointerMove, { passive: true })
+})
+
+onUnmounted(() => {
+  document.removeEventListener('pointermove', onPointerMove)
+})
 
 const onLoaded = () => {
   isLoaded.value = true
