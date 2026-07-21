@@ -9,7 +9,7 @@
 
       <h3 class="connect-heading">Let's Connect</h3>
       <p class="invitation-text">
-        Have a question, collaboration idea, or just want to say hi? Reach out anytime.
+        Whether it's a question, business collaboration, music production inquiry, or just want to say hi — feel free to reach out anytime.
       </p>
 
       <div class="contact-row">
@@ -73,20 +73,20 @@ const contacts = [
     icon: 'email',
     iconType: 'icon',
     type: 'Email',
-    value: 'akiromusic@qq.com / akiromusic33@gmail.com',
+    value: 'akiromusic@qq.com / akiromusic33@gmail.com / akiro@trackformstudio.com',
     href: 'mailto:akiromusic@qq.com'
-  },
-  {
-    icon: '/img/icons/qq.svg',
-    iconType: 'img',
-    type: 'QQ',
-    value: '1284969540'
   },
   {
     icon: '/img/icons/wechat.svg',
     iconType: 'img',
     type: 'WeChat',
     value: 'AkiroMusic'
+  },
+  {
+    icon: '/img/icons/qq.svg',
+    iconType: 'img',
+    type: 'QQ',
+    value: '1284969540'
   }
 ]
 

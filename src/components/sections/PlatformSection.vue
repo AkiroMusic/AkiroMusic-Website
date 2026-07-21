@@ -5,21 +5,23 @@
     </div>
     <div class="platform-content" :class="{ visible: isInView }">
       <h2 class="section-title">Music Platforms</h2>
-      <div class="hex-grid">
+      <div class="platform-grid">
         <a
           v-for="(platform, index) in platforms"
           :key="platform.name"
           :href="platform.url"
           target="_blank"
           rel="noopener noreferrer"
-          class="hex-item"
-          :class="[`hex-${index + 1}`, { visible: isInView }]"
-          :style="{ animationDelay: `${0.1 + index * 0.12}s` }"
+          class="platform-card glass-card"
+          :class="{ visible: isInView }"
+          :style="{
+            '--brand-color': platform.color,
+            animationDelay: `${0.1 + index * 0.08}s`
+          }"
         >
-          <div class="hex-inner glass-card">
-            <img :src="platform.icon" :alt="platform.name + ' icon'" class="hex-icon" loading="lazy" />
-            <span class="hex-name">{{ platform.name }}</span>
-          </div>
+          <img :src="platform.icon" :alt="platform.name + ' icon'" class="platform-icon" loading="lazy" />
+          <span class="platform-name">{{ platform.name }}</span>
+          <span class="platform-desc">{{ platform.description }}</span>
         </a>
       </div>
     </div>
@@ -34,45 +36,66 @@ const { elementRef, isInView } = useInView({ threshold: 0.2 })
 const platforms = [
   {
     icon: '/img/icons/netease.svg',
-    name: '网易云音乐',
+    name: 'NetEase Cloud Music',
     description: 'Official Artist Page',
-    url: 'https://music.163.com/#/artist?id=47966143'
+    url: 'https://music.163.com/#/artist?id=47966143',
+    color: '#E60026'
   },
   {
     icon: '/img/icons/qq-music.ico',
-    name: 'QQ音乐',
+    name: 'QQ Music',
     description: 'Listen to My Tracks',
-    url: 'https://y.qq.com/n/ryqq/singer/003qWlyY39YXFo'
+    url: 'https://y.qq.com/n/ryqq/singer/003qWlyY39YXFo',
+    color: '#31C27C'
   },
   {
     icon: '/img/icons/bilibili.svg',
     name: 'BiliBili',
     description: 'Music Content',
-    url: 'https://m.bilibili.com/space/412877576'
+    url: 'https://m.bilibili.com/space/412877576',
+    color: '#FB7299'
   },
   {
     icon: '/img/icons/soundcloud.svg',
     name: 'SoundCloud',
     description: 'Releases & Remixes',
-    url: 'https://soundcloud.com/akirowww'
+    url: 'https://soundcloud.com/akirowww',
+    color: '#FF5500'
+  },
+  {
+    icon: '/img/icons/spotify.svg',
+    name: 'Spotify',
+    description: 'Stream & Follow',
+    url: 'https://open.spotify.com/user/317elrvvnhorz6qfhn4math5o4h4?si=027d3dda0bf54e7d',
+    color: '#1DB954'
   },
   {
     icon: '/img/icons/youtube.svg',
     name: 'YouTube',
     description: 'Music Videos',
-    url: 'https://www.youtube.com/@AkiroMusic'
+    url: 'https://www.youtube.com/@AkiroMusic',
+    color: '#FF0000'
+  },
+  {
+    icon: '/img/icons/instagram.svg',
+    name: 'Instagram',
+    description: 'Behind the Scenes',
+    url: 'https://www.instagram.com/akiromusicofficial/',
+    color: '#E4405F'
   },
   {
     icon: '/img/icons/github.svg',
     name: 'GitHub',
     description: 'Code & Projects',
-    url: 'https://github.com/AkiroMusic'
+    url: 'https://github.com/AkiroMusic',
+    color: '#8B5CF6'
   },
   {
     icon: '/img/icons/discord.svg',
     name: 'Discord',
     description: 'Connect & Chat',
-    url: 'https://discord.com/users/743371092609204294'
+    url: 'https://discord.com/users/743371092609204294',
+    color: '#5865F2'
   }
 ]
 </script>
@@ -107,7 +130,7 @@ const platforms = [
 .platform-content {
   position: relative;
   z-index: 2;
-  max-width: 700px;
+  max-width: 900px;
   width: 100%;
   padding: var(--spacing-xl);
   padding-top: 70px;
@@ -126,94 +149,68 @@ const platforms = [
   font-size: 2rem;
 }
 
-/* ── Hex grid (flex honeycomb) ── */
-.hex-grid {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: center;
-  align-items: flex-start;
-  gap: 0 15px;
-  padding: 20px 0;
+/* ── Grid layout ── */
+.platform-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+  gap: var(--spacing-lg);
 }
 
-.hex-item {
-  width: 140px;
-  height: 160px;
-  opacity: 0;
-  transform: scale(0.5) rotate(-10deg);
-  transition: transform 0.4s cubic-bezier(0.34, 1.56, 0.64, 1),
-              z-index 0s;
-  cursor: pointer;
-  text-decoration: none;
-}
-
-.hex-item.visible {
-  animation: hexAppear 600ms cubic-bezier(0.34, 1.56, 0.64, 1) forwards;
-}
-
-.hex-inner {
-  width: 100%;
-  height: 100%;
+/* ── Platform card ── */
+.platform-card {
   display: flex;
   flex-direction: column;
   align-items: center;
-  justify-content: center;
-  gap: 10px;
-  padding: 15px;
-  background: var(--glass-bg);
-  backdrop-filter: blur(var(--glass-blur));
-  border: 1px solid var(--glass-border);
-  border-radius: 20px;
-  clip-path: polygon(50% 0%, 100% 25%, 100% 75%, 50% 100%, 0% 75%, 0% 25%);
-  transition: all 0.4s cubic-bezier(0.34, 1.56, 0.64, 1);
+  gap: var(--spacing-sm);
+  padding: var(--spacing-xl) var(--spacing-lg);
+  text-decoration: none;
+  text-align: center;
+  opacity: 0;
+  transform: translateY(20px);
+  transition: all 0.4s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
-.hex-item:hover {
-  z-index: 10;
-  transform: scale(1.2) translateY(-10px);
-  transition: transform 0.4s cubic-bezier(0.34, 1.56, 0.64, 1),
-              z-index 0s;
+.platform-card.visible {
+  animation: cardAppear 0.5s cubic-bezier(0.22, 1, 0.36, 1) forwards;
 }
 
-.hex-item:hover .hex-inner {
-  background: rgba(255, 184, 0, 0.15);
-  border-color: rgba(255, 184, 0, 0.5);
-  box-shadow: 0 0 40px rgba(255, 184, 0, 0.3);
+.platform-card:hover {
+  transform: translateY(-8px);
+  box-shadow: 0 0 30px color-mix(in srgb, var(--brand-color) 25%, transparent);
+  border-color: color-mix(in srgb, var(--brand-color) 37%, transparent);
 }
 
-.hex-icon {
+.platform-icon {
   width: 40px;
   height: 40px;
   object-fit: contain;
   filter: drop-shadow(0 2px 4px rgba(0, 0, 0, 0.3));
 }
 
-.hex-name {
-  font-size: 0.75rem;
+.platform-name {
+  font-family: var(--font-display);
+  font-size: var(--font-size-small);
   color: var(--color-text);
-  font-weight: 600;
-  text-align: center;
+  font-weight: var(--font-weight-medium);
   line-height: 1.2;
 }
 
-/* 蜂窝错位布局 — odd/even rows */
-.hex-1, .hex-3, .hex-5, .hex-7 {
-  margin-top: 0;
+.platform-desc {
+  font-family: var(--font-body);
+  font-size: var(--font-size-xs);
+  color: var(--color-text-muted);
+  line-height: 1.4;
 }
 
-.hex-2, .hex-4, .hex-6 {
-  margin-top: 40px;
-}
-
-/* 入场动画 */
-@keyframes hexAppear {
+/* ── Entry animation ── */
+@keyframes cardAppear {
   0% {
     opacity: 0;
-    transform: scale(0.5) rotate(-10deg);
+    transform: translateY(20px);
   }
   100% {
     opacity: 1;
-    transform: scale(1) rotate(0deg);
+    transform: translateY(0);
   }
 }
 
@@ -223,27 +220,18 @@ const platforms = [
     margin-bottom: var(--spacing-xl);
   }
 
-  .hex-grid {
-    column-gap: 8px;
-    padding: 20px 0;
+  .platform-grid {
+    grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+    gap: var(--spacing-md);
   }
 
-  .hex-item {
-    width: 100px;
-    height: 115px;
+  .platform-card {
+    padding: var(--spacing-lg) var(--spacing-md);
   }
 
-  .hex-icon {
-    width: 28px;
-    height: 28px;
-  }
-
-  .hex-name {
-    font-size: 0.6rem;
-  }
-
-  .hex-5, .hex-6, .hex-7 {
-    margin-top: -12px;
+  .platform-icon {
+    width: 32px;
+    height: 32px;
   }
 }
 
@@ -253,37 +241,26 @@ const platforms = [
     margin-bottom: var(--spacing-lg);
   }
 
-  .hex-grid {
-    gap: 0 8px;
-    padding: 16px 0;
+  .platform-grid {
+    grid-template-columns: repeat(2, 1fr);
+    gap: var(--spacing-sm);
   }
 
-  .hex-item {
-    width: 80px;
-    height: 90px;
+  .platform-card {
+    padding: var(--spacing-md);
   }
 
-  .hex-2, .hex-4, .hex-6 {
-    margin-top: 0;
+  .platform-icon {
+    width: 28px;
+    height: 28px;
   }
 
-  .hex-7 {
-    grid-column: 1 / -1;
-    justify-self: center;
+  .platform-name {
+    font-size: var(--font-size-xs);
   }
 
-  .hex-inner {
-    clip-path: none;
-    border-radius: var(--radius-lg);
-  }
-
-  .hex-icon {
-    width: 22px;
-    height: 22px;
-  }
-
-  .hex-name {
-    font-size: 0.5rem;
+  .platform-desc {
+    display: none;
   }
 }
 </style>

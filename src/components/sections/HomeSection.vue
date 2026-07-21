@@ -1,6 +1,6 @@
 <template>
-  <section id="home" class="home-section" ref="elementRef">
-    <canvas ref="canvasRef" class="particles-canvas" role="presentation" aria-hidden="true"></canvas>
+  <section id="home" class="home-section" ref="elementRef" @mousemove="onMouseMove">
+    <canvas ref="canvasRef" class="particles-canvas" :style="bgParallaxStyle" role="presentation" aria-hidden="true"></canvas>
     <div class="home-bg">
       <img src="/img/background/Home.webp" alt="" class="bg-image" />
     </div>
@@ -14,7 +14,7 @@
     <svg class="waveform wave-3" viewBox="0 0 300 80" preserveAspectRatio="none" aria-hidden="true">
       <path d="M 0 40 Q 40 0, 80 40 T 160 40 T 240 40 T 300 40" stroke="rgba(255,184,0,0.04)" fill="none" stroke-width="1" />
     </svg>
-    <div class="home-content" :class="{ visible: isInView }">
+    <div class="home-content" :class="{ visible: isInView }" :style="fgParallaxStyle">
       <div class="logo-container">
         <img src="/img/icon/Akiro.jpg" alt="AkiroMusic" class="logo breathe" />
       </div>
@@ -43,7 +43,7 @@
 </template>
 
 <script setup>
-import { ref, computed, onMounted, watch } from 'vue'
+import { ref, computed, onMounted, onUnmounted, watch } from 'vue'
 import { useAmbientParticles } from '../../composables/useAmbientParticles'
 import { useInView } from '../../composables/useInView'
 
@@ -58,7 +58,69 @@ const titleChars = computed(() => fullTitle.split(''))
 const typedCount = ref(0)
 const isTyping = ref(false)
 
-useAmbientParticles(canvasRef, { color: '#FFB800', count: 40, secondaryColor: '#a855f7', secondaryRatio: 0.15 })
+useAmbientParticles(canvasRef, { color: '#FFB800', count: 25, secondaryColor: '#a855f7', secondaryRatio: 0.15 })
+
+// ── Mouse parallax ──
+const mouseX = ref(0)
+const mouseY = ref(0)
+const currentBgX = ref(0)
+const currentBgY = ref(0)
+const currentFgX = ref(0)
+const currentFgY = ref(0)
+let rafId = null
+let isMobile = false
+
+const BG_INTENSITY = 15
+const FG_INTENSITY = 5
+const LERP_FACTOR = 0.08
+
+const bgParallaxStyle = computed(() => ({
+  transform: `translate(${currentBgX.value}px, ${currentBgY.value}px)`,
+  willChange: 'transform'
+}))
+
+const fgParallaxStyle = computed(() => ({
+  transform: `translate(${currentFgX.value}px, ${currentFgY.value}px)`,
+  willChange: 'transform'
+}))
+
+const lerp = (start, end, factor) => start + (end - start) * factor
+
+const animate = () => {
+  const targetBgX = -mouseX.value * BG_INTENSITY
+  const targetBgY = -mouseY.value * BG_INTENSITY
+  const targetFgX = -mouseX.value * FG_INTENSITY
+  const targetFgY = -mouseY.value * FG_INTENSITY
+
+  currentBgX.value = lerp(currentBgX.value, targetBgX, LERP_FACTOR)
+  currentBgY.value = lerp(currentBgY.value, targetBgY, LERP_FACTOR)
+  currentFgX.value = lerp(currentFgX.value, targetFgX, LERP_FACTOR)
+  currentFgY.value = lerp(currentFgY.value, targetFgY, LERP_FACTOR)
+
+  rafId = requestAnimationFrame(animate)
+}
+
+const onMouseMove = (e) => {
+  if (isMobile) return
+  const rect = e.currentTarget.getBoundingClientRect()
+  const cx = rect.width / 2
+  const cy = rect.height / 2
+  mouseX.value = (e.clientX - rect.left - cx) / cx
+  mouseY.value = (e.clientY - rect.top - cy) / cy
+}
+
+onMounted(() => {
+  isMobile = window.matchMedia('(max-width: 768px)').matches
+  if (!isMobile) {
+    rafId = requestAnimationFrame(animate)
+  }
+})
+
+onUnmounted(() => {
+  if (rafId !== null) {
+    cancelAnimationFrame(rafId)
+  }
+})
 
 // 打字速度配置：每个字符的延迟（ms）
 const getTypeDelay = (index) => {
