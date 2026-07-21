@@ -24,7 +24,7 @@ const props = defineProps({
 const icons = {
   'music-note': {
     viewBox: '0 0 24 24',
-    paths: ['M9 18V5l12-2v13', 'M9 18a3 3 0 1 1-6 0 3 3 0 0 1 6 0zm12-2a3 3 0 1 1-6 0 3 3 0 0 1 6 0z']
+    paths: ['M12 3v10.55c-.59-.34-1.27-.55-2-.55-2.21 0-4 1.79-4 4s1.79 4 4 4 4-1.79 4-4V7h4V3h-6z']
   },
   'album': {
     viewBox: '0 0 24 24',

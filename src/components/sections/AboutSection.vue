@@ -16,34 +16,40 @@
       </h2>
 
       <div class="about-body">
-        <div class="avatar-section">
-          <div class="avatar-container">
-            <img src="/img/icon/Akiro.jpg" alt="AkiroMusic" class="avatar" />
+        <div class="about-left">
+          <div class="avatar-section">
+            <div class="avatar-tilt-container">
+              <div class="avatar-container">
+                <img src="/img/icon/Akiro.jpg" alt="AkiroMusic" class="avatar" />
+              </div>
+            </div>
+          </div>
+
+          <div class="stats-row">
+            <div class="stat-card">
+              <AppIcon name="code" :size="18" color="#FFB800" />
+              <span>Software Engineer</span>
+            </div>
+            <div class="stat-card">
+              <AppIcon name="music-note" :size="18" color="#FFB800" />
+              <span>EDM Producer</span>
+            </div>
+            <div class="stat-card">
+              <AppIcon name="briefcase" :size="18" color="#FFB800" />
+              <span>Trackform Admin</span>
+            </div>
           </div>
         </div>
 
-        <div class="bio-quote">
-          <p><span class="highlight-name">AkiroMusic</span> is a Software Engineer and EDM Producer specializing in House music, and also Academic Admin Head at <a href="https://b23.tv/LShWUAF" target="_blank" rel="noopener noreferrer">Trackform</a>. I focus on refining my sound—blending deep, warm melodic vibes with bright, upbeat energy and catchy hooks.</p>
-        </div>
+        <div class="about-right">
+          <div class="bio-quote">
+            <p><span class="highlight-name">AkiroMusic</span> is a software engineer who produces EDM in his spare time. He also serves as Academic Admin Head at <a href="https://b23.tv/LShWUAF" target="_blank" rel="noopener noreferrer">Trackform</a>, a well-known electronic music education institution in China. His productions blend deep, warm melodic vibes with bright, upbeat energy and catchy hooks.</p>
+          </div>
 
-        <div class="stats-row">
-          <div class="stat-card">
-            <AppIcon name="code" :size="18" color="#FFB800" />
-            <span>Software Engineer</span>
+          <div class="about-tagline">
+            <p class="tagline-text">"The space between notes is where the story lives."</p>
+            <p class="tagline-sub">Every track begins as a feeling — a late-night pulse, a fading memory, a rhythm that refuses to let go. Working across pop house, deep progressive house, chill house, and organic house, I shape sound into something you can feel. From warm melodic layers and rolling basslines to sun-drenched atmospheres and intimate vocal textures, each production is crafted to make you feel something real — whether it's the energy of a peak-hour drop or the calm of a 3AM comedown.</p>
           </div>
-          <div class="stat-card">
-            <AppIcon name="music-note" :size="18" color="#FFB800" />
-            <span>EDM Producer</span>
-          </div>
-          <div class="stat-card">
-            <AppIcon name="briefcase" :size="18" color="#FFB800" />
-            <span>Trackform Admin</span>
-          </div>
-        </div>
-
-        <div class="inspiration-card">
-          <p class="inspiration-q">What inspires your music production?</p>
-          <p class="inspiration-a">power of rhythm</p>
         </div>
       </div>
     </div>
@@ -124,9 +130,22 @@ const { elementRef, isInView } = useInView({ threshold: 0.2 })
 
 /* ── Body layout ── */
 .about-body {
+  display: grid;
+  grid-template-columns: 1fr 1.5fr;
+  gap: var(--spacing-2xl);
+  align-items: start;
+}
+
+.about-left {
   display: flex;
   flex-direction: column;
   align-items: center;
+  gap: var(--spacing-2xl);
+}
+
+.about-right {
+  display: flex;
+  flex-direction: column;
   gap: var(--spacing-2xl);
 }
 
@@ -134,6 +153,14 @@ const { elementRef, isInView } = useInView({ threshold: 0.2 })
 .avatar-section {
   display: flex;
   justify-content: center;
+}
+
+.avatar-tilt-container {
+  transition: transform 0.4s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.avatar-tilt-container:hover {
+  transform: perspective(800px) rotateY(5deg) rotateX(-3deg);
 }
 
 .avatar-container {
@@ -176,9 +203,14 @@ const { elementRef, isInView } = useInView({ threshold: 0.2 })
 /* ── Pull-quote bio ── */
 .bio-quote {
   border-left: 3px solid var(--color-accent);
-  padding-left: var(--spacing-xl);
+  padding: var(--spacing-lg) var(--spacing-xl);
   max-width: 600px;
   width: 100%;
+  background: rgba(255, 255, 255, 0.03);
+  backdrop-filter: blur(6px);
+  -webkit-backdrop-filter: blur(6px);
+  border-radius: var(--radius-md);
+  border-left: 3px solid var(--color-accent);
 }
 
 .bio-quote p {
@@ -210,9 +242,9 @@ const { elementRef, isInView } = useInView({ threshold: 0.2 })
 /* ── Stat cards (solid, no glass) ── */
 .stats-row {
   display: flex;
-  gap: var(--spacing-xl);
+  flex-direction: column;
+  gap: var(--spacing-md);
   width: 100%;
-  max-width: 600px;
 }
 
 .stat-card {
@@ -235,37 +267,37 @@ const { elementRef, isInView } = useInView({ threshold: 0.2 })
   background: rgba(255, 184, 0, 0.08);
 }
 
-/* ── Inspiration card ── */
-.inspiration-card {
-  text-align: center;
-  padding: var(--spacing-lg) var(--spacing-xl);
-  border: 1px solid var(--color-accent);
-  border-radius: var(--radius-lg);
-  background: transparent;
-  max-width: 400px;
-  width: 100%;
+/* ── About tagline ── */
+.about-tagline {
+  padding: var(--spacing-lg);
+  border-top: 1px solid rgba(255, 255, 255, 0.08);
+  background: rgba(255, 255, 255, 0.03);
+  backdrop-filter: blur(6px);
+  -webkit-backdrop-filter: blur(6px);
+  border-radius: var(--radius-md);
 }
 
-.inspiration-q {
-  color: var(--color-text-muted);
-  margin-bottom: var(--spacing-xs);
-  font-family: var(--font-body);
-  font-size: var(--font-size-xs);
-  text-transform: uppercase;
-  letter-spacing: var(--letter-spacing-wider);
-}
-
-.inspiration-a {
-  color: var(--color-accent);
+.tagline-text {
   font-family: var(--font-display);
-  font-weight: var(--font-weight-h2);
   font-size: var(--font-size-h3);
+  color: var(--color-accent);
+  font-style: italic;
+  margin-bottom: var(--spacing-md);
+  line-height: 1.4;
+}
+
+.tagline-sub {
+  color: var(--color-text-secondary);
+  font-size: var(--font-size-small);
+  line-height: 1.8;
+  max-width: 500px;
 }
 
 /* ── Staggered animations ── */
 .avatar-section,
 .bio-quote,
-.stats-row {
+.stats-row,
+.about-tagline {
   opacity: 0;
 }
 
@@ -281,7 +313,7 @@ const { elementRef, isInView } = useInView({ threshold: 0.2 })
   animation: slideInUp 600ms cubic-bezier(0.4, 0, 0.2, 1) 0.4s forwards;
 }
 
-.about-content.visible .inspiration-card {
+.about-content.visible .about-tagline {
   animation: slideInUp 600ms cubic-bezier(0.4, 0, 0.2, 1) 0.6s forwards;
 }
 
@@ -358,6 +390,10 @@ const { elementRef, isInView } = useInView({ threshold: 0.2 })
     margin-bottom: var(--spacing-2xl);
   }
 
+  .about-body {
+    grid-template-columns: 1fr;
+  }
+
   .avatar-container {
     width: 130px;
     height: 130px;
@@ -380,7 +416,7 @@ const { elementRef, isInView } = useInView({ threshold: 0.2 })
     width: 100%;
   }
 
-  .inspiration-card {
+  .about-tagline {
     max-width: 100%;
   }
 }
