@@ -1,7 +1,7 @@
 <template>
   <section id="album" class="album-section" ref="elementRef">
     <div class="album-bg">
-      <img src="/img/background/album.webp" alt="" class="bg-image" />
+      <img src="/img/background/album.webp" alt="" class="bg-image" loading="lazy" decoding="async" />
     </div>
     <div class="album-content" :class="{ visible: isInView }">
       <h2 class="section-title">My Albums</h2>

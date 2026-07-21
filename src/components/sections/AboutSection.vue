@@ -1,7 +1,7 @@
 <template>
   <section id="about-us" class="about-section" ref="elementRef">
     <div class="about-bg">
-      <img src="/img/background/About.webp" alt="" class="bg-image" />
+      <img src="/img/background/About.webp" alt="" class="bg-image" loading="lazy" decoding="async" />
     </div>
     <div class="floating-notes" aria-hidden="true">
       <span class="note note-1">♪</span>

@@ -1,7 +1,7 @@
 <template>
   <section id="contact" class="contact-section" ref="elementRef">
     <div class="contact-bg">
-      <img src="/img/background/Contact.webp" alt="" class="bg-image" />
+      <img src="/img/background/Contact.webp" alt="" class="bg-image" loading="lazy" decoding="async" />
     </div>
     <div class="contact-content" :class="{ visible: isInView }">
       <h2 class="section-title">Get in Touch</h2>

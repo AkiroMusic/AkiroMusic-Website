@@ -1,7 +1,7 @@
 <template>
   <section id="register" class="platform-section" ref="elementRef">
     <div class="platform-bg">
-      <img src="/img/background/Music Links.webp" alt="" class="bg-image" />
+      <img src="/img/background/Music Links.webp" alt="" class="bg-image" loading="lazy" decoding="async" />
     </div>
     <div class="platform-content" :class="{ visible: isInView }">
       <h2 class="section-title">Music Platforms</h2>
