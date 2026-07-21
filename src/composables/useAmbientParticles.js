@@ -77,12 +77,14 @@ export function useAmbientParticles(canvasRef, options = {}) {
 
   const drawLines = () => {
     if (effectiveConnectionDistance <= 0) return
+    const connDist2 = effectiveConnectionDistance * effectiveConnectionDistance
     for (let i = 0; i < particles.length; i++) {
       for (let j = i + 1; j < particles.length; j++) {
         const dx = particles[i].x - particles[j].x
         const dy = particles[i].y - particles[j].y
-        const dist = Math.sqrt(dx * dx + dy * dy)
-        if (dist < effectiveConnectionDistance) {
+        const dist2 = dx * dx + dy * dy
+        if (dist2 < connDist2) {
+          const dist = Math.sqrt(dist2)
           ctx.beginPath()
           ctx.moveTo(particles[i].x, particles[i].y)
           ctx.lineTo(particles[j].x, particles[j].y)
@@ -128,9 +130,15 @@ export function useAmbientParticles(canvasRef, options = {}) {
     animationId = requestAnimationFrame(animate)
   }
 
+  let _lastMouseTime = 0
+  const MOUSE_THROTTLE = 33 // ~30fps
+
   const handleMouseMove = (e) => {
     if (!mouseInteraction) return
     if (window.innerWidth <= 768) return
+    const now = performance.now()
+    if (now - _lastMouseTime < MOUSE_THROTTLE) return
+    _lastMouseTime = now
     mouse.x = e.clientX
     mouse.y = e.clientY
   }
