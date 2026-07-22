@@ -4,7 +4,7 @@
       <img src="/img/background/Music Links.webp" alt="" class="bg-image" loading="lazy" decoding="async" />
     </div>
     <div class="platform-content" :class="{ visible: isInView }">
-      <h2 class="section-title">Music Platforms</h2>
+      <h2 class="section-title reveal reveal-up">Music Platforms</h2>
       <div class="platform-grid">
         <a
           v-for="(platform, index) in platforms"
@@ -12,11 +12,10 @@
           :href="platform.url"
           target="_blank"
           rel="noopener noreferrer"
-          class="platform-card glass-card"
-          :class="{ visible: isInView }"
+          class="platform-card glass-card reveal reveal-scale"
+          :class="{ ['reveal-delay-' + (index + 1)]: true }"
           :style="{
             '--brand-color': platform.color,
-            animationDelay: `${0.1 + index * 0.08}s`
           }"
         >
           <img :src="platform.icon" :alt="platform.name + ' icon'" class="platform-icon" loading="lazy" />
@@ -165,14 +164,10 @@ const platforms = [
   padding: var(--spacing-xl) var(--spacing-lg);
   text-decoration: none;
   text-align: center;
-  opacity: 0;
-  transform: translateY(20px);
   transition: all 0.4s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
-.platform-card.visible {
-  animation: cardAppear 0.5s cubic-bezier(0.22, 1, 0.36, 1) forwards;
-}
+/* Animations now handled by .reveal system in animations.css */
 
 .platform-card:hover {
   transform: translateY(-8px);

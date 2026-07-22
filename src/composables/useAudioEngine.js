@@ -12,13 +12,13 @@ export function useAudioEngine() {
   const audioData = ref(new Uint8Array(FREQUENCY_BIN_COUNT))
   const waveformData = ref(new Uint8Array(FREQUENCY_BIN_COUNT))
 
-  // Writable computed: setting volume.value syncs to gain node
+  // Writable computed: setting volume.value syncs to audio element
   const volume = computed({
     get: () => _volume.value,
     set: (val) => {
       _volume.value = val
-      if (gainNode) {
-        gainNode.gain.value = val
+      if (audioEl) {
+        audioEl.volume = val
       }
     }
   })
@@ -27,12 +27,10 @@ export function useAudioEngine() {
   let audioContext = null
   let analyserNode = null
   let gainNode = null
-  let sourceNode = null
-  let audioBuffer = null
+  let mediaSource = null
+  let audioEl = null
   let rAFId = null
   let isCleanedUp = false
-  let playbackStartTime = 0
-  let playbackStartOffset = 0
 
   // --- AudioContext initialization (lazy, must be called from user gesture) ---
   async function initAudio() {
@@ -45,7 +43,7 @@ export function useAudioEngine() {
       analyserNode.fftSize = FFT_SIZE
 
       gainNode = audioContext.createGain()
-      gainNode.gain.value = _volume.value
+      gainNode.gain.value = 1.0 // Pass-through: volume controlled by audioEl
 
       analyserNode.connect(gainNode)
       gainNode.connect(audioContext.destination)
@@ -57,7 +55,7 @@ export function useAudioEngine() {
     }
   }
 
-  // --- Track loading ---
+  // --- Track loading (streaming — starts playing as soon as buffer is ready) ---
   async function loadTrack(url) {
     if (!audioContext) {
       throw new Error('AudioContext not initialized. Call initAudio() first.')
@@ -65,43 +63,56 @@ export function useAudioEngine() {
 
     stopPlayback()
 
-    try {
-      const response = await fetch(url)
-      if (!response.ok) {
-        throw new Error(`HTTP ${response.status}: Failed to fetch audio from ${url}`)
-      }
-
-      const arrayBuffer = await response.arrayBuffer()
-      const decodedBuffer = await audioContext.decodeAudioData(arrayBuffer)
-
-      duration.value = decodedBuffer.duration
-      currentTime.value = 0
-      audioData.value = new Uint8Array(FREQUENCY_BIN_COUNT)
-      waveformData.value = new Uint8Array(FREQUENCY_BIN_COUNT)
-
-      audioBuffer = decodedBuffer
-    } catch (err) {
-      duration.value = 0
-      currentTime.value = 0
-      throw new Error(`Failed to load track: ${err.message}`)
+    // Destroy previous audio element
+    if (audioEl) {
+      audioEl.pause()
+      audioEl.removeAttribute('src')
+      audioEl.load()
+      audioEl = null
     }
+
+    if (mediaSource) {
+      try { mediaSource.disconnect() } catch { /* already disconnected */ }
+      mediaSource = null
+    }
+
+    // Create a new <audio> element for streaming
+    audioEl = new Audio()
+    audioEl.preload = 'auto'
+    audioEl.volume = _volume.value
+
+    // Connect to Web Audio API for visualizer data
+    mediaSource = audioContext.createMediaElementSource(audioEl)
+    mediaSource.connect(analyserNode)
+
+    // Load metadata for duration
+    return new Promise((resolve, reject) => {
+      audioEl.addEventListener('loadedmetadata', () => {
+        duration.value = audioEl.duration
+        currentTime.value = 0
+        audioData.value = new Uint8Array(FREQUENCY_BIN_COUNT)
+        waveformData.value = new Uint8Array(FREQUENCY_BIN_COUNT)
+        resolve()
+      }, { once: true })
+
+      audioEl.addEventListener('error', (e) => {
+        reject(new Error(`Failed to load track: ${audioEl.error?.message || e.message}`))
+      }, { once: true })
+
+      audioEl.src = url
+      audioEl.load()
+    })
   }
 
-  // --- Internal: stop current playback and clean up source ---
+  // --- Internal: stop current playback ---
   function stopPlayback() {
     if (rAFId) {
       cancelAnimationFrame(rAFId)
       rAFId = null
     }
 
-    if (sourceNode) {
-      try {
-        sourceNode.stop()
-        sourceNode.disconnect()
-      } catch {
-        // Source may have already stopped
-      }
-      sourceNode = null
+    if (audioEl) {
+      audioEl.pause()
     }
 
     isPlaying.value = false
@@ -113,7 +124,7 @@ export function useAudioEngine() {
       throw new Error('AudioContext not initialized. Call initAudio() first.')
     }
 
-    if (!audioBuffer) {
+    if (!audioEl) {
       throw new Error('No track loaded. Call loadTrack() first.')
     }
 
@@ -124,21 +135,11 @@ export function useAudioEngine() {
       await audioContext.resume()
     }
 
-    // Create a fresh buffer source (each can only start once)
-    const newSource = audioContext.createBufferSource()
-    newSource.buffer = audioBuffer
-    newSource.connect(analyserNode)
-
-    const offset = currentTime.value
-    newSource.start(0, offset)
-
-    sourceNode = newSource
+    await audioEl.play()
     isPlaying.value = true
 
-    playbackStartTime = audioContext.currentTime
-    playbackStartOffset = offset
-
-    sourceNode.onended = () => {
+    // When track ends naturally
+    audioEl.onended = () => {
       if (isPlaying.value) {
         isPlaying.value = false
         currentTime.value = duration.value
@@ -151,12 +152,15 @@ export function useAudioEngine() {
   }
 
   function pause() {
-    if (!isPlaying.value || !audioContext) return
+    if (!isPlaying.value || !audioEl) return
 
-    // Capture current position before stopping
-    currentTime.value = playbackStartOffset + (audioContext.currentTime - playbackStartTime)
+    audioEl.pause()
+    isPlaying.value = false
 
-    stopPlayback()
+    if (rAFId) {
+      cancelAnimationFrame(rAFId)
+      rAFId = null
+    }
   }
 
   async function toggle() {
@@ -168,40 +172,14 @@ export function useAudioEngine() {
   }
 
   function seek(time) {
+    if (!audioEl) return
+
     const clampedTime = Math.max(0, Math.min(time, duration.value))
+    audioEl.currentTime = clampedTime
     currentTime.value = clampedTime
-
-    if (isPlaying.value && audioContext) {
-      const wasPlaying = isPlaying.value
-      stopPlayback()
-
-      if (wasPlaying && audioBuffer) {
-        const newSource = audioContext.createBufferSource()
-        newSource.buffer = audioBuffer
-        newSource.connect(analyserNode)
-        newSource.start(0, clampedTime)
-
-        sourceNode = newSource
-        isPlaying.value = true
-
-        playbackStartTime = audioContext.currentTime
-        playbackStartOffset = clampedTime
-
-        sourceNode.onended = () => {
-          if (isPlaying.value) {
-            isPlaying.value = false
-            currentTime.value = duration.value
-            cancelAnimationFrame(rAFId)
-            rAFId = null
-          }
-        }
-
-        startAnimationLoop()
-      }
-    }
   }
 
-  // --- Animation frame loop ---
+  // --- Animation frame loop (reads analyser data) ---
   function startAnimationLoop() {
     function tick() {
       if (!analyserNode || !isPlaying.value) return
@@ -209,9 +187,9 @@ export function useAudioEngine() {
       analyserNode.getByteFrequencyData(audioData.value)
       analyserNode.getByteTimeDomainData(waveformData.value)
 
-      if (audioContext) {
-        const elapsed = audioContext.currentTime - playbackStartTime
-        currentTime.value = playbackStartOffset + elapsed
+      // Sync currentTime from audio element
+      if (audioEl) {
+        currentTime.value = audioEl.currentTime
       }
 
       rAFId = requestAnimationFrame(tick)
@@ -227,9 +205,16 @@ export function useAudioEngine() {
 
     stopPlayback()
 
-    if (sourceNode) {
-      try { sourceNode.disconnect() } catch { /* already disconnected */ }
-      sourceNode = null
+    if (audioEl) {
+      audioEl.pause()
+      audioEl.removeAttribute('src')
+      audioEl.load()
+      audioEl = null
+    }
+
+    if (mediaSource) {
+      try { mediaSource.disconnect() } catch { /* already disconnected */ }
+      mediaSource = null
     }
 
     if (analyserNode) {
@@ -247,7 +232,6 @@ export function useAudioEngine() {
       audioContext = null
     }
 
-    audioBuffer = null
     currentTime.value = 0
     duration.value = 0
     audioData.value = new Uint8Array(FREQUENCY_BIN_COUNT)

@@ -70,6 +70,7 @@ const onLoaded = () => {
 .sections-container {
   width: 100%;
   opacity: 0;
+  will-change: transform, opacity;
   transition: transform 1.0s cubic-bezier(0.22, 1, 0.36, 1),
               opacity 1.2s cubic-bezier(0.4, 0, 0.2, 1);
 }

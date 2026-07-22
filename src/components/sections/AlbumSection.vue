@@ -4,15 +4,14 @@
       <img src="/img/background/album.webp" alt="" class="bg-image" loading="lazy" decoding="async" />
     </div>
     <div class="album-content" :class="{ visible: isInView }">
-      <h2 class="section-title">My Albums</h2>
-      <p class="album-hint">Click ▶ to preview · Click album to stream on platforms</p>
+      <h2 class="section-title reveal reveal-up">My Albums</h2>
+      <p class="album-hint reveal reveal-fade reveal-delay-1">Click ▶ to preview · Click album to stream on platforms</p>
       <div class="albums-grid">
         <div
           v-for="(album, index) in albums"
           :key="album.title"
-          class="album-item"
-          :class="{ 'album-item--centered': index === 2 }"
-          :style="{ animationDelay: `${0.2 + index * 0.3}s` }"
+          class="album-item reveal reveal-up"
+          :class="{ 'album-item--centered': index === 2, ['reveal-delay-' + (index + 2)]: true }"
         >
           <a
             :href="album.url"
@@ -31,7 +30,7 @@
               </div>
               <div class="album-title-group" :class="'album-title-group--' + index">
                 <h3 class="album-title">{{ album.title }}</h3>
-                <p class="album-label">
+                <p class="album-label" :class="{ 'album-label--offset': index === 2 }">
                   <AppIcon name="disc" :size="14" color="var(--color-text-muted)" />
                   {{ album.label }}
                 </p>
@@ -216,12 +215,9 @@ onUnmounted(() => {
   display: flex;
   flex-direction: column;
   gap: var(--spacing-sm);
-  opacity: 0;
 }
 
-.album-content.visible .album-item {
-  animation: slideInUp 600ms cubic-bezier(0.4, 0, 0.2, 1) forwards;
-}
+/* Animations now handled by .reveal system in animations.css */
 
 .album-item--centered {
   grid-column: 1 / -1;
@@ -366,7 +362,7 @@ onUnmounted(() => {
 }
 
 .album-label--offset {
-  margin-left: 1.5em;
+  margin-left: 0.9em;
 }
 
 .album-description {

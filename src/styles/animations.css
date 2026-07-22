@@ -134,3 +134,92 @@
 .breathe {
   animation: breathe 3s ease-in-out infinite;
 }
+
+/* ── Scroll Reveal System ──────────────────────────────────────────────────────
+ * Usage: Add .reveal .reveal-{direction} to elements.
+ * When parent gets .visible class, children animate in with stagger delays.
+ * Pure CSS animations — zero JS overhead, GPU-composited transforms.
+ * ────────────────────────────────────────────────────────────────────────────── */
+
+.reveal {
+  opacity: 0;
+  will-change: transform, opacity;
+}
+
+/* Direction variants */
+.reveal-up {
+  transform: translateY(40px);
+}
+
+.reveal-left {
+  transform: translateX(-50px);
+}
+
+.reveal-right {
+  transform: translateX(50px);
+}
+
+.reveal-scale {
+  transform: scale(0.85);
+}
+
+.reveal-fade {
+  transform: none;
+}
+
+/* Trigger: when .visible is on the parent, animate all .reveal children */
+.visible .reveal {
+  animation: revealUp 700ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+.visible .reveal-left {
+  animation-name: revealLeft;
+}
+
+.visible .reveal-right {
+  animation-name: revealRight;
+}
+
+.visible .reveal-scale {
+  animation-name: revealScale;
+}
+
+.visible .reveal-fade {
+  animation-name: revealFade;
+}
+
+@keyframes revealUp {
+  from { opacity: 0; transform: translateY(40px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+@keyframes revealLeft {
+  from { opacity: 0; transform: translateX(-50px); }
+  to { opacity: 1; transform: translateX(0); }
+}
+
+@keyframes revealRight {
+  from { opacity: 0; transform: translateX(50px); }
+  to { opacity: 1; transform: translateX(0); }
+}
+
+@keyframes revealScale {
+  from { opacity: 0; transform: scale(0.85); }
+  to { opacity: 1; transform: scale(1); }
+}
+
+@keyframes revealFade {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+/* Stagger delays — add .reveal-delay-N to elements for sequential animation */
+.visible .reveal-delay-1 { animation-delay: 0.1s; }
+.visible .reveal-delay-2 { animation-delay: 0.2s; }
+.visible .reveal-delay-3 { animation-delay: 0.3s; }
+.visible .reveal-delay-4 { animation-delay: 0.4s; }
+.visible .reveal-delay-5 { animation-delay: 0.5s; }
+.visible .reveal-delay-6 { animation-delay: 0.6s; }
+.visible .reveal-delay-7 { animation-delay: 0.7s; }
+.visible .reveal-delay-8 { animation-delay: 0.8s; }
+.visible .reveal-delay-9 { animation-delay: 0.9s; }

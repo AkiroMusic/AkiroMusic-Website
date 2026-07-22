@@ -10,14 +10,14 @@
       <span class="note note-4">♪</span>
     </div>
     <div class="about-content" :class="{ visible: isInView }">
-      <h2 class="section-title">
+      <h2 class="section-title reveal reveal-up">
         <span class="title-accent"></span>
         About AkiroMusic
       </h2>
 
       <div class="about-body">
         <div class="about-left">
-          <div class="avatar-section">
+          <div class="avatar-section reveal reveal-scale reveal-delay-1">
             <div class="avatar-tilt-container">
               <div class="avatar-container">
                 <img src="/img/icon/Akiro.jpg" alt="AkiroMusic" class="avatar" />
@@ -26,15 +26,15 @@
           </div>
 
           <div class="stats-row">
-            <div class="stat-card">
+            <div class="stat-card reveal reveal-up reveal-delay-2">
               <AppIcon name="code" :size="18" color="#FFB800" />
               <span>Software Engineer</span>
             </div>
-            <div class="stat-card">
+            <div class="stat-card reveal reveal-up reveal-delay-3">
               <AppIcon name="music-note" :size="18" color="#FFB800" />
               <span>EDM Producer</span>
             </div>
-            <div class="stat-card">
+            <div class="stat-card reveal reveal-up reveal-delay-4">
               <AppIcon name="briefcase" :size="18" color="#FFB800" />
               <span>Trackform Admin</span>
             </div>
@@ -42,11 +42,11 @@
         </div>
 
         <div class="about-right">
-          <div class="bio-quote">
+          <div class="bio-quote reveal reveal-left reveal-delay-2">
             <p><span class="highlight-name">AkiroMusic</span> is a software engineer who produces EDM in his spare time. He also serves as Academic Admin Head at <a href="https://b23.tv/LShWUAF" target="_blank" rel="noopener noreferrer">Trackform</a>, a well-known electronic music education institution in China.<br/>His productions blend deep, warm melodic vibes with bright, upbeat energy and catchy hooks.</p>
           </div>
 
-          <div class="about-tagline">
+          <div class="about-tagline reveal reveal-up reveal-delay-4">
             <p class="tagline-text">"The space between notes is where the story lives."</p>
             <p class="tagline-sub">Every track begins as a feeling — a late-night pulse, a fading memory, a rhythm that refuses to let go. Working across pop house, deep progressive house, chill house, and organic house, I shape sound into something you can feel. From warm melodic layers and rolling basslines to sun-drenched atmospheres and intimate vocal textures, each production is crafted to make you feel something real — whether it's the energy of a peak-hour drop or the calm of a 3AM comedown.</p>
           </div>
@@ -293,40 +293,7 @@ const { elementRef, isInView } = useInView({ threshold: 0.2 })
   max-width: 500px;
 }
 
-/* ── Staggered animations ── */
-.avatar-section,
-.bio-quote,
-.stats-row,
-.about-tagline {
-  opacity: 0;
-}
-
-.about-content.visible .avatar-section {
-  animation: slideInUp 600ms cubic-bezier(0.4, 0, 0.2, 1) forwards;
-}
-
-.about-content.visible .bio-quote {
-  animation: slideInUp 600ms cubic-bezier(0.4, 0, 0.2, 1) 0.2s forwards;
-}
-
-.about-content.visible .stats-row {
-  animation: slideInUp 600ms cubic-bezier(0.4, 0, 0.2, 1) 0.4s forwards;
-}
-
-.about-content.visible .about-tagline {
-  animation: slideInUp 600ms cubic-bezier(0.4, 0, 0.2, 1) 0.6s forwards;
-}
-
-@keyframes slideInUp {
-  from {
-    opacity: 0;
-    transform: translateY(20px);
-  }
-  to {
-    opacity: 1;
-    transform: translateY(0);
-  }
-}
+/* Animations now handled by .reveal system in animations.css */
 
 /* ── Mobile ── */
 /* ── Floating Music Notes ── */

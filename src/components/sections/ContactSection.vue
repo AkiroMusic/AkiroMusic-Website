@@ -4,11 +4,11 @@
       <img src="/img/background/Contact.webp" alt="" class="bg-image" loading="lazy" decoding="async" />
     </div>
     <div class="contact-content" :class="{ visible: isInView }">
-      <h2 class="section-title">Get in Touch</h2>
-      <div class="title-underline"></div>
+      <h2 class="section-title reveal reveal-up">Get in Touch</h2>
+      <div class="title-underline reveal reveal-scale reveal-delay-1"></div>
 
-      <h3 class="connect-heading">Let's Connect</h3>
-      <p class="invitation-text">
+      <h3 class="connect-heading reveal reveal-up reveal-delay-1">Let's Connect</h3>
+      <p class="invitation-text reveal reveal-fade reveal-delay-2">
         Whether it's a question, business collaboration, music production inquiry, or just want to say hi — feel free to reach out anytime.
       </p>
 
@@ -16,8 +16,8 @@
         <div
           v-for="(item, index) in contacts"
           :key="item.value"
-          class="contact-item"
-          :style="{ animationDelay: `${0.15 + index * 0.15}s` }"
+          class="contact-item reveal reveal-left"
+          :class="{ ['reveal-delay-' + (index + 2)]: true }"
         >
           <AppIcon
             v-if="item.iconType === 'icon'"
@@ -41,9 +41,9 @@
         </div>
       </div>
 
-      <div class="footer-separator"></div>
+      <div class="footer-separator reveal reveal-scale reveal-delay-5"></div>
 
-      <div class="social-row">
+      <div class="social-row reveal reveal-up reveal-delay-6">
         <a
           v-for="link in socialLinks"
           :key="link.name"
@@ -57,7 +57,7 @@
         </a>
       </div>
 
-      <p class="footer-text">&copy; 2026 AkiroMusic. All rights reserved.</p>
+      <p class="footer-text reveal reveal-fade reveal-delay-7">&copy; 2026 AkiroMusic. All rights reserved.</p>
     </div>
   </section>
 </template>
@@ -215,12 +215,9 @@ const socialLinks = [
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  opacity: 0;
 }
 
-.contact-content.visible .contact-item {
-  animation: slideInUp 500ms cubic-bezier(0.4, 0, 0.2, 1) forwards;
-}
+/* Animations now handled by .reveal system in animations.css */
 
 /* ── Contact icons (20px, muted) ── */
 .contact-icon-small {

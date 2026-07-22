@@ -98,7 +98,7 @@ export function useAmbientParticles(canvasRef, options = {}) {
 
   const animate = () => {
     if (_paused) {
-      animationId = requestAnimationFrame(animate)
+      animationId = null
       return
     }
 
@@ -154,6 +154,9 @@ export function useAmbientParticles(canvasRef, options = {}) {
 
   const resumeAnimation = () => {
     _paused = false
+    if (!animationId) {
+      animationId = requestAnimationFrame(animate)
+    }
   }
 
   onMounted(() => {
