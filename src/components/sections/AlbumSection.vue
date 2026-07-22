@@ -21,28 +21,13 @@
             class="album-card glass-card"
           >
             <div class="album-header">
-              <div class="album-cover-wrap">
-                <div class="album-cover">
-                  <img :src="album.cover" :alt="album.title + ' cover'" />
-                  <div v-if="isTrackPlaying(album.audioFile)" class="album-playing-indicator">
-                    <span class="bar"></span>
-                    <span class="bar"></span>
-                    <span class="bar"></span>
-                  </div>
+              <div class="album-cover">
+                <img :src="album.cover" :alt="album.title + ' cover'" />
+                <div v-if="isTrackPlaying(album.audioFile)" class="album-playing-indicator">
+                  <span class="bar"></span>
+                  <span class="bar"></span>
+                  <span class="bar"></span>
                 </div>
-                <button
-                  class="album-play-btn"
-                  :class="{ active: isTrackPlaying(album.audioFile) }"
-                  @click.prevent="playAlbum(album)"
-                  :aria-label="'Play ' + album.title"
-                >
-                  <svg v-if="isTrackPlaying(album.audioFile)" width="12" height="12" viewBox="0 0 24 24" fill="currentColor">
-                    <path d="M6 4h4v16H6V4zm8 0h4v16h-4V4z"/>
-                  </svg>
-                  <svg v-else width="12" height="12" viewBox="0 0 24 24" fill="currentColor">
-                    <path d="M8 5v14l11-7L8 5z"/>
-                  </svg>
-                </button>
               </div>
               <div class="album-title-group">
                 <h3 class="album-title">{{ album.title }}</h3>
@@ -54,6 +39,20 @@
             </div>
             <p class="album-description" @wheel.stop>{{ album.description }}</p>
           </a>
+          <button
+            class="album-play-btn"
+            :class="{ active: isTrackPlaying(album.audioFile) }"
+            @click="playAlbum(album)"
+            :aria-label="'Play ' + album.title"
+          >
+            <svg v-if="isTrackPlaying(album.audioFile)" width="14" height="14" viewBox="0 0 24 24" fill="currentColor">
+              <path d="M6 4h4v16H6V4zm8 0h4v16h-4V4z"/>
+            </svg>
+            <svg v-else width="14" height="14" viewBox="0 0 24 24" fill="currentColor">
+              <path d="M8 5v14l11-7L8 5z"/>
+            </svg>
+            <span class="play-label">Preview</span>
+          </button>
         </div>
       </div>
     </div>
@@ -248,18 +247,11 @@ onUnmounted(() => {
   align-items: center;
 }
 
-/* Album cover wrapper: cover + play button side by side */
-.album-cover-wrap {
-  display: flex;
-  align-items: flex-end;
-  gap: 6px;
-  flex-shrink: 0;
-}
-
 /* Album cover */
 .album-cover {
   position: relative;
   border-radius: var(--radius-md);
+  flex-shrink: 0;
   width: 100px;
   height: 100px;
   overflow: hidden;
@@ -276,28 +268,29 @@ onUnmounted(() => {
   transform: scale(1.05);
 }
 
-/* Play button — small circle next to cover */
+/* Play button — below the card */
 .album-play-btn {
-  width: 32px;
-  height: 32px;
-  border-radius: 50%;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  align-self: center;
+  padding: 6px 16px;
+  border-radius: 20px;
   border: 1px solid rgba(6, 182, 212, 0.3);
-  background: rgba(6, 182, 212, 0.1);
+  background: rgba(6, 182, 212, 0.08);
   backdrop-filter: blur(8px);
   -webkit-backdrop-filter: blur(8px);
   color: #06b6d4;
-  display: flex;
-  align-items: center;
-  justify-content: center;
+  font-family: var(--font-body);
+  font-size: var(--font-size-xs);
   cursor: pointer;
-  flex-shrink: 0;
-  transition: background 0.2s, border-color 0.2s, box-shadow 0.2s, color 0.2s;
+  transition: background 0.2s, border-color 0.2s, box-shadow 0.2s;
 }
 
 .album-play-btn:hover {
   background: rgba(6, 182, 212, 0.2);
   border-color: rgba(6, 182, 212, 0.6);
-  box-shadow: 0 0 10px rgba(6, 182, 212, 0.25);
+  box-shadow: 0 0 12px rgba(6, 182, 212, 0.25);
 }
 
 .album-play-btn.active {
@@ -305,6 +298,10 @@ onUnmounted(() => {
   color: #000;
   border-color: #06b6d4;
   box-shadow: 0 0 14px rgba(6, 182, 212, 0.4);
+}
+
+.play-label {
+  font-size: var(--font-size-xs);
 }
 
 /* Playing indicator */
