@@ -29,7 +29,7 @@
                   <span class="bar"></span>
                 </div>
               </div>
-              <div class="album-title-group">
+              <div class="album-title-group" :class="'album-title-group--' + index">
                 <h3 class="album-title">{{ album.title }}</h3>
                 <p class="album-label">
                   <AppIcon name="disc" :size="14" color="var(--color-text-muted)" />
@@ -341,6 +341,14 @@ onUnmounted(() => {
   justify-content: center;
   margin-left: 15%;
   text-align: center;
+}
+
+.album-title-group--0 {
+  margin-left: calc(15% + 0.6em);
+}
+
+.album-title-group--2 {
+  margin-left: calc(15% - 1.2em);
 }
 
 .album-title {
