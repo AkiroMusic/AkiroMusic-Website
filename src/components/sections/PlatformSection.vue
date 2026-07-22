@@ -53,7 +53,7 @@ const platforms = [
     name: 'BiliBili',
     description: 'Music Content',
     url: 'https://m.bilibili.com/space/412877576',
-    color: '#FB7299'
+    color: '#00A1D6'
   },
   {
     icon: '/img/icons/soundcloud.svg',
