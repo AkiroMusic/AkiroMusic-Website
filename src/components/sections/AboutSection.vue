@@ -43,7 +43,7 @@
 
         <div class="about-right">
           <div class="bio-quote">
-            <p><span class="highlight-name">AkiroMusic</span> is a software engineer who produces EDM in his spare time. He also serves as Academic Admin Head at <a href="https://b23.tv/LShWUAF" target="_blank" rel="noopener noreferrer">Trackform</a>, a well-known electronic music education institution in China. His productions blend deep, warm melodic vibes with bright, upbeat energy and catchy hooks.</p>
+            <p><span class="highlight-name">AkiroMusic</span> is a software engineer who produces EDM in his spare time. He also serves as Academic Admin Head at <a href="https://b23.tv/LShWUAF" target="_blank" rel="noopener noreferrer">Trackform</a>, a well-known electronic music education institution in China.<br/>His productions blend deep, warm melodic vibes with bright, upbeat energy and catchy hooks.</p>
           </div>
 
           <div class="about-tagline">
@@ -206,9 +206,9 @@ const { elementRef, isInView } = useInView({ threshold: 0.2 })
   padding: var(--spacing-lg) var(--spacing-xl);
   max-width: 600px;
   width: 100%;
-  background: rgba(255, 255, 255, 0.03);
-  backdrop-filter: blur(6px);
-  -webkit-backdrop-filter: blur(6px);
+  background: rgba(255, 255, 255, 0.05);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
   border-radius: var(--radius-md);
   border-left: 3px solid var(--color-accent);
 }
@@ -271,9 +271,9 @@ const { elementRef, isInView } = useInView({ threshold: 0.2 })
 .about-tagline {
   padding: var(--spacing-lg);
   border-top: 1px solid rgba(255, 255, 255, 0.08);
-  background: rgba(255, 255, 255, 0.03);
-  backdrop-filter: blur(6px);
-  -webkit-backdrop-filter: blur(6px);
+  background: rgba(255, 255, 255, 0.05);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
   border-radius: var(--radius-md);
 }
 
