@@ -5,49 +5,55 @@
     </div>
     <div class="album-content" :class="{ visible: isInView }">
       <h2 class="section-title">My Albums</h2>
+      <p class="album-hint">Click ▶ to preview · Click album to stream on platforms</p>
       <div class="albums-grid">
-        <a
+        <div
           v-for="(album, index) in albums"
           :key="album.title"
-          :href="album.url"
-          target="_blank"
-          rel="noopener noreferrer"
-          class="album-card glass-card"
-          :class="{ 'album-card--centered': index === 2 }"
+          class="album-item"
+          :class="{ 'album-item--centered': index === 2 }"
           :style="{ animationDelay: `${0.2 + index * 0.3}s` }"
         >
-          <div class="album-header">
-            <div class="album-cover">
-              <img :src="album.cover" :alt="album.title + ' cover'" />
-              <button
-                class="album-play-btn"
-                :class="{ active: isTrackPlaying(album.audioFile) }"
-                @click.prevent="playAlbum(album)"
-                :aria-label="'Play ' + album.title"
-              >
-                <svg v-if="isTrackPlaying(album.audioFile)" width="14" height="14" viewBox="0 0 24 24" fill="currentColor">
-                  <path d="M6 4h4v16H6V4zm8 0h4v16h-4V4z"/>
-                </svg>
-                <svg v-else width="14" height="14" viewBox="0 0 24 24" fill="currentColor">
-                  <path d="M8 5v14l11-7L8 5z"/>
-                </svg>
-              </button>
-              <div v-if="isTrackPlaying(album.audioFile)" class="album-playing-indicator">
-                <span class="bar"></span>
-                <span class="bar"></span>
-                <span class="bar"></span>
+          <a
+            :href="album.url"
+            target="_blank"
+            rel="noopener noreferrer"
+            class="album-card glass-card"
+          >
+            <div class="album-header">
+              <div class="album-cover">
+                <img :src="album.cover" :alt="album.title + ' cover'" />
+                <div v-if="isTrackPlaying(album.audioFile)" class="album-playing-indicator">
+                  <span class="bar"></span>
+                  <span class="bar"></span>
+                  <span class="bar"></span>
+                </div>
+              </div>
+              <div class="album-title-group">
+                <h3 class="album-title">{{ album.title }}</h3>
+                <p class="album-label">
+                  <AppIcon name="disc" :size="14" color="var(--color-text-muted)" />
+                  {{ album.label }}
+                </p>
               </div>
             </div>
-            <div class="album-title-group">
-              <h3 class="album-title">{{ album.title }}</h3>
-              <p class="album-label" :class="{ 'album-label--offset': index === 2 }">
-                <AppIcon name="disc" :size="14" color="var(--color-text-muted)" />
-                {{ album.label }}
-              </p>
-            </div>
-          </div>
-          <p class="album-description" @wheel.stop>{{ album.description }}</p>
-        </a>
+            <p class="album-description" @wheel.stop>{{ album.description }}</p>
+          </a>
+          <button
+            class="album-play-btn"
+            :class="{ active: isTrackPlaying(album.audioFile) }"
+            @click="playAlbum(album)"
+            :aria-label="'Play ' + album.title"
+          >
+            <svg v-if="isTrackPlaying(album.audioFile)" width="14" height="14" viewBox="0 0 24 24" fill="currentColor">
+              <path d="M6 4h4v16H6V4zm8 0h4v16h-4V4z"/>
+            </svg>
+            <svg v-else width="14" height="14" viewBox="0 0 24 24" fill="currentColor">
+              <path d="M8 5v14l11-7L8 5z"/>
+            </svg>
+            <span class="play-label">Preview</span>
+          </button>
+        </div>
       </div>
     </div>
   </section>
@@ -187,7 +193,15 @@ onUnmounted(() => {
 .section-title {
   text-align: center;
   color: var(--color-accent);
-  margin-bottom: var(--spacing-3xl);
+  margin-bottom: var(--spacing-sm);
+}
+
+.album-hint {
+  text-align: center;
+  color: var(--color-text-muted);
+  font-size: var(--font-size-xs);
+  margin-bottom: var(--spacing-2xl);
+  letter-spacing: 0.05em;
 }
 
 /* ── Grid: 2 columns top, 1 centered bottom ── */
@@ -197,27 +211,33 @@ onUnmounted(() => {
   gap: var(--spacing-xl);
 }
 
+/* Album item = card + play button */
+.album-item {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-sm);
+  opacity: 0;
+}
+
+.album-content.visible .album-item {
+  animation: slideInUp 600ms cubic-bezier(0.4, 0, 0.2, 1) forwards;
+}
+
+.album-item--centered {
+  grid-column: 1 / -1;
+  justify-self: center;
+  max-width: 580px;
+  width: 100%;
+}
+
 .album-card {
   display: flex;
   flex-direction: column;
   gap: var(--spacing-sm);
   padding: var(--spacing-lg);
-  opacity: 0;
   transition: transform var(--transition-slow), box-shadow var(--transition-slow);
   color: inherit;
   text-decoration: none;
-}
-
-.album-content.visible .album-card {
-  animation: slideInUp 600ms cubic-bezier(0.4, 0, 0.2, 1) forwards;
-}
-
-/* Third album: centered in second row */
-.album-card--centered {
-  grid-column: 1 / -1;
-  justify-self: center;
-  max-width: 580px;
-  width: 100%;
 }
 
 /* Album header: cover + title side by side */
@@ -248,46 +268,40 @@ onUnmounted(() => {
   transform: scale(1.05);
 }
 
-/* Play button */
+/* Play button — sits below the card */
 .album-play-btn {
-  position: absolute;
-  bottom: 8px;
-  right: 8px;
-  width: 36px;
-  height: 36px;
-  border-radius: 50%;
-  border: none;
-  background: rgba(0, 0, 0, 0.6);
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  align-self: center;
+  padding: 6px 16px;
+  border-radius: 20px;
+  border: 1px solid rgba(255, 184, 0, 0.25);
+  background: rgba(255, 184, 0, 0.08);
   backdrop-filter: blur(8px);
   -webkit-backdrop-filter: blur(8px);
-  color: #fff;
-  display: flex;
-  align-items: center;
-  justify-content: center;
+  color: var(--color-accent);
+  font-family: var(--font-body);
+  font-size: var(--font-size-xs);
   cursor: pointer;
-  opacity: 0;
-  transform: scale(0.8);
-  transition: opacity 0.2s, transform 0.2s, background 0.2s, box-shadow 0.2s;
-  z-index: 5;
-}
-
-.album-card:hover .album-play-btn {
-  opacity: 1;
-  transform: scale(1);
-}
-
-.album-play-btn.active {
-  opacity: 1;
-  transform: scale(1);
-  background: var(--color-accent);
-  color: #000;
-  box-shadow: 0 0 16px rgba(255, 184, 0, 0.4);
+  transition: background 0.2s, border-color 0.2s, box-shadow 0.2s;
 }
 
 .album-play-btn:hover {
+  background: rgba(255, 184, 0, 0.15);
+  border-color: rgba(255, 184, 0, 0.5);
+  box-shadow: 0 0 12px rgba(255, 184, 0, 0.2);
+}
+
+.album-play-btn.active {
   background: var(--color-accent);
   color: #000;
+  border-color: var(--color-accent);
   box-shadow: 0 0 16px rgba(255, 184, 0, 0.4);
+}
+
+.play-label {
+  font-size: var(--font-size-xs);
 }
 
 /* Playing indicator */
@@ -382,11 +396,7 @@ onUnmounted(() => {
     gap: var(--spacing-lg);
   }
 
-  .album-card {
-    text-align: left;
-  }
-
-  .album-card--centered {
+  .album-item--centered {
     max-width: 100%;
   }
 
@@ -397,11 +407,6 @@ onUnmounted(() => {
   .album-cover {
     width: 80px;
     height: 80px;
-  }
-
-  .album-play-btn {
-    opacity: 1;
-    transform: scale(1);
   }
 }
 </style>
