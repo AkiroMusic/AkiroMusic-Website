@@ -117,6 +117,7 @@ const platforms = [
   width: 100%;
   height: 100%;
   z-index: 0;
+  background: #0a0a0a;
 }
 
 .bg-image {

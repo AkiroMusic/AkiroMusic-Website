@@ -37,7 +37,15 @@
             :href="item.href"
             class="contact-value-link"
           >{{ item.value }}</a>
-          <span v-else class="contact-value-plain">{{ item.value }}</span>
+          <button
+            v-else
+            class="contact-value-copy"
+            @click="copyToClipboard(item.value, $event)"
+            :aria-label="'Copy ' + item.type"
+          >
+            {{ item.value }}
+            <span class="copy-tooltip" :class="{ show: copiedIndex === index }">Copied!</span>
+          </button>
         </div>
       </div>
 
@@ -58,15 +66,46 @@
       </div>
 
       <p class="footer-text reveal reveal-fade reveal-delay-7">&copy; 2026 AkiroMusic. All rights reserved.</p>
+
+      <button class="back-to-top reveal reveal-fade reveal-delay-8" @click="handleBackToTop" aria-label="Back to top">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor">
+          <path d="M7.41 15.41L12 10.83l4.59 4.58L18 14l-6-6-6 6z"/>
+        </svg>
+        <span>Back to Top</span>
+      </button>
     </div>
   </section>
 </template>
 
 <script setup>
+import { ref } from 'vue'
 import { useInView } from '../../composables/useInView'
 import AppIcon from '../common/AppIcon.vue'
 
+const emit = defineEmits(['navigate'])
 const { elementRef, isInView } = useInView({ threshold: 0.2 })
+const copiedIndex = ref(-1)
+
+function handleBackToTop() {
+  emit('navigate', 0)
+}
+
+async function copyToClipboard(text, event) {
+  try {
+    await navigator.clipboard.writeText(text)
+    const index = contacts.findIndex(c => c.value === text)
+    copiedIndex.value = index
+    setTimeout(() => { copiedIndex.value = -1 }, 1500)
+  } catch {
+    // Fallback: select text for manual copy
+    const el = event.target
+    const range = document.createRange()
+    range.selectNodeContents(el)
+    const sel = window.getSelection()
+    sel.removeAllRanges()
+    sel.addRange(range)
+  }
+}
 
 const contacts = [
   {
@@ -116,6 +155,7 @@ const socialLinks = [
   width: 100%;
   height: 100%;
   z-index: 0;
+  background: #0a0a0a;
 }
 
 .bg-image {
@@ -259,6 +299,48 @@ const socialLinks = [
   color: var(--color-text);
 }
 
+.contact-value-copy {
+  position: relative;
+  background: none;
+  border: none;
+  padding: 4px 8px;
+  margin: -4px -8px;
+  font-family: var(--font-body);
+  font-size: var(--font-size-small);
+  color: var(--color-text);
+  cursor: pointer;
+  border-radius: var(--radius-sm);
+  transition: background 0.2s, color 0.2s;
+  text-align: left;
+}
+
+.contact-value-copy:hover {
+  background: rgba(255, 184, 0, 0.1);
+  color: var(--color-accent);
+}
+
+.copy-tooltip {
+  position: absolute;
+  top: -30px;
+  left: 50%;
+  transform: translateX(-50%) translateY(5px);
+  background: var(--color-accent);
+  color: #000;
+  font-size: 11px;
+  font-weight: 500;
+  padding: 4px 10px;
+  border-radius: 6px;
+  white-space: nowrap;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.2s, transform 0.2s;
+}
+
+.copy-tooltip.show {
+  opacity: 1;
+  transform: translateX(-50%) translateY(0);
+}
+
 /* ── Gold separator ── */
 .footer-separator {
   width: 60px;
@@ -304,6 +386,32 @@ const socialLinks = [
   color: var(--color-text-muted);
   font-family: var(--font-body);
   font-size: var(--font-size-xs);
+}
+
+/* ── Back to Top button ── */
+.back-to-top {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: var(--spacing-xl) auto 0;
+  padding: 8px 20px;
+  border: 1px solid rgba(255, 184, 0, 0.3);
+  border-radius: 20px;
+  background: rgba(255, 184, 0, 0.06);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  color: var(--color-accent);
+  font-family: var(--font-body);
+  font-size: var(--font-size-xs);
+  letter-spacing: 0.05em;
+  cursor: url('/fonts/cursors/pointer.cur'), pointer;
+  transition: background 0.2s, border-color 0.2s, box-shadow 0.2s;
+}
+
+.back-to-top:hover {
+  background: rgba(255, 184, 0, 0.15);
+  border-color: rgba(255, 184, 0, 0.6);
+  box-shadow: 0 0 14px rgba(255, 184, 0, 0.2);
 }
 
 /* ── Responsive ── */

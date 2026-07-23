@@ -474,7 +474,7 @@ onMounted(() => {
     padding: var(--spacing-xs) var(--spacing-md);
   }
 
-  .mini-player__volume {
+  .mini-player__volume-slider {
     display: none;
   }
 

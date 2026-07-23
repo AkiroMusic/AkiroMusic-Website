@@ -1,6 +1,7 @@
 <template>
   <div id="app" class="app" :class="{ scrolling: isScrolling }">
     <PageLoader @loaded="onLoaded" />
+    <div class="scroll-progress" :style="{ width: scrollProgress + '%' }"></div>
     <HeaderNav :activeSection="currentSection" @navigate="scrollToSection" />
     <SidebarNav :activeSection="currentSection" @navigate="scrollToSection" />
 
@@ -9,7 +10,7 @@
       <AboutSection />
       <AlbumSection />
       <PlatformSection />
-      <ContactSection />
+      <ContactSection @navigate="scrollToSection" />
     </main>
 
     <MiniPlayer />
@@ -17,7 +18,7 @@
 </template>
 
 <script setup>
-import { ref, provide, onMounted, onUnmounted } from 'vue'
+import { ref, provide, onMounted, onUnmounted, watch } from 'vue'
 import { useScroll } from './composables/useScroll'
 import { useAudioEngine } from './composables/useAudioEngine'
 import PageLoader from './components/common/PageLoader.vue'
@@ -42,6 +43,13 @@ const onPointerMove = (e) => {
   document.body.style.setProperty('--cursor-y', e.clientY + 'px')
 }
 
+// Scroll progress
+const scrollProgress = ref(0)
+
+watch(currentSection, (val) => {
+  scrollProgress.value = ((val + 1) / 5) * 100
+}, { immediate: true })
+
 onMounted(() => {
   document.addEventListener('pointermove', onPointerMove, { passive: true })
 })
@@ -65,6 +73,17 @@ const onLoaded = () => {
   width: 100%;
   height: 100vh;
   overflow: hidden;
+}
+
+.scroll-progress {
+  position: fixed;
+  top: 60px;
+  left: 0;
+  height: 2px;
+  background: linear-gradient(90deg, #FFB800, #a855f7);
+  z-index: 100;
+  transition: width 0.3s ease;
+  box-shadow: 0 0 8px rgba(255, 184, 0, 0.5);
 }
 
 .sections-container {
