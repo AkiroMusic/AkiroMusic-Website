@@ -37,17 +37,17 @@
             :href="item.href"
             class="contact-value-link"
           >{{ item.value }}</a>
-          <button
-            v-else
-            class="contact-value-copy"
-            @click="copyToClipboard(item.value, $event)"
-            :aria-label="'Copy ' + item.type"
-          >
-            {{ item.value }}
-            <span class="copy-tooltip" :class="{ show: copiedIndex === index }">Copied!</span>
-          </button>
+          <span v-else class="contact-value-plain copyable" @click="copyToClipboard(item.value)">{{ item.value }}</span>
         </div>
       </div>
+
+      <!-- Toast notification -->
+      <transition name="toast">
+        <div v-if="toastVisible" class="copy-toast">
+          <svg class="toast-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="20 6 9 17 4 12"/></svg>
+          <span>{{ toastText }}</span>
+        </div>
+      </transition>
 
       <div class="footer-separator reveal reveal-scale reveal-delay-5"></div>
 
@@ -66,13 +66,6 @@
       </div>
 
       <p class="footer-text reveal reveal-fade reveal-delay-7">&copy; 2026 AkiroMusic. All rights reserved.</p>
-
-      <button class="back-to-top reveal reveal-fade reveal-delay-8" @click="handleBackToTop" aria-label="Back to top">
-        <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor">
-          <path d="M7.41 15.41L12 10.83l4.59 4.58L18 14l-6-6-6 6z"/>
-        </svg>
-        <span>Back to Top</span>
-      </button>
     </div>
   </section>
 </template>
@@ -82,28 +75,33 @@ import { ref } from 'vue'
 import { useInView } from '../../composables/useInView'
 import AppIcon from '../common/AppIcon.vue'
 
-const emit = defineEmits(['navigate'])
 const { elementRef, isInView } = useInView({ threshold: 0.2 })
-const copiedIndex = ref(-1)
 
-function handleBackToTop() {
-  emit('navigate', 0)
-}
+const toastVisible = ref(false)
+const toastText = ref('')
+let toastTimer = null
 
-async function copyToClipboard(text, event) {
+async function copyToClipboard(text) {
   try {
     await navigator.clipboard.writeText(text)
-    const index = contacts.findIndex(c => c.value === text)
-    copiedIndex.value = index
-    setTimeout(() => { copiedIndex.value = -1 }, 1500)
+    toastText.value = `Copied: ${text}`
+    toastVisible.value = true
+    clearTimeout(toastTimer)
+    toastTimer = setTimeout(() => { toastVisible.value = false }, 1800)
   } catch {
-    // Fallback: select text for manual copy
-    const el = event.target
-    const range = document.createRange()
-    range.selectNodeContents(el)
-    const sel = window.getSelection()
-    sel.removeAllRanges()
-    sel.addRange(range)
+    // Fallback for older browsers
+    const ta = document.createElement('textarea')
+    ta.value = text
+    ta.style.position = 'fixed'
+    ta.style.opacity = '0'
+    document.body.appendChild(ta)
+    ta.select()
+    document.execCommand('copy')
+    document.body.removeChild(ta)
+    toastText.value = `Copied: ${text}`
+    toastVisible.value = true
+    clearTimeout(toastTimer)
+    toastTimer = setTimeout(() => { toastVisible.value = false }, 1800)
   }
 }
 
@@ -155,7 +153,6 @@ const socialLinks = [
   width: 100%;
   height: 100%;
   z-index: 0;
-  background: #0a0a0a;
 }
 
 .bg-image {
@@ -186,14 +183,12 @@ const socialLinks = [
   transform: translateY(0);
 }
 
-/* ── Ambient Gradient Overlay ── */
+/* ── Ambient Gradient Overlay (static — no looping animation) ── */
 .contact-content::before {
   content: '';
   position: absolute;
   inset: 0;
   background: linear-gradient(135deg, rgba(168, 85, 247, 0.03), rgba(6, 182, 212, 0.02), rgba(168, 85, 247, 0.03));
-  background-size: 200% 200%;
-  animation: gradientShift 20s ease infinite;
   pointer-events: none;
   border-radius: inherit;
   z-index: -1;
@@ -299,48 +294,6 @@ const socialLinks = [
   color: var(--color-text);
 }
 
-.contact-value-copy {
-  position: relative;
-  background: none;
-  border: none;
-  padding: 4px 8px;
-  margin: -4px -8px;
-  font-family: var(--font-body);
-  font-size: var(--font-size-small);
-  color: var(--color-text);
-  cursor: pointer;
-  border-radius: var(--radius-sm);
-  transition: background 0.2s, color 0.2s;
-  text-align: left;
-}
-
-.contact-value-copy:hover {
-  background: rgba(255, 184, 0, 0.1);
-  color: var(--color-accent);
-}
-
-.copy-tooltip {
-  position: absolute;
-  top: -30px;
-  left: 50%;
-  transform: translateX(-50%) translateY(5px);
-  background: var(--color-accent);
-  color: #000;
-  font-size: 11px;
-  font-weight: 500;
-  padding: 4px 10px;
-  border-radius: 6px;
-  white-space: nowrap;
-  opacity: 0;
-  pointer-events: none;
-  transition: opacity 0.2s, transform 0.2s;
-}
-
-.copy-tooltip.show {
-  opacity: 1;
-  transform: translateX(-50%) translateY(0);
-}
-
 /* ── Gold separator ── */
 .footer-separator {
   width: 60px;
@@ -388,30 +341,61 @@ const socialLinks = [
   font-size: var(--font-size-xs);
 }
 
-/* ── Back to Top button ── */
-.back-to-top {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  margin: var(--spacing-xl) auto 0;
-  padding: 8px 20px;
-  border: 1px solid rgba(255, 184, 0, 0.3);
-  border-radius: 20px;
-  background: rgba(255, 184, 0, 0.06);
-  backdrop-filter: blur(8px);
-  -webkit-backdrop-filter: blur(8px);
-  color: var(--color-accent);
-  font-family: var(--font-body);
-  font-size: var(--font-size-xs);
-  letter-spacing: 0.05em;
+/* ── Click-to-copy ── */
+.copyable {
   cursor: url('/fonts/cursors/pointer.cur'), pointer;
-  transition: background 0.2s, border-color 0.2s, box-shadow 0.2s;
+  transition: color var(--transition-fast);
+  position: relative;
 }
 
-.back-to-top:hover {
-  background: rgba(255, 184, 0, 0.15);
-  border-color: rgba(255, 184, 0, 0.6);
-  box-shadow: 0 0 14px rgba(255, 184, 0, 0.2);
+.copyable:hover {
+  color: var(--color-accent);
+}
+
+/* ── Copy toast ── */
+.copy-toast {
+  position: fixed;
+  bottom: 100px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 200;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 22px;
+  background: rgba(18, 18, 22, 0.85);
+  border: 1px solid rgba(255, 184, 0, 0.4);
+  border-radius: var(--radius-lg);
+  color: var(--color-accent);
+  font-family: var(--font-body);
+  font-size: var(--font-size-small);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  box-shadow: 0 4px 24px rgba(0, 0, 0, 0.4);
+  white-space: nowrap;
+  pointer-events: none;
+}
+
+.toast-icon {
+  width: 16px;
+  height: 16px;
+  flex-shrink: 0;
+}
+
+/* Toast transition */
+.toast-enter-active {
+  transition: opacity 0.25s ease, transform 0.25s ease;
+}
+.toast-leave-active {
+  transition: opacity 0.35s ease, transform 0.35s ease;
+}
+.toast-enter-from {
+  opacity: 0;
+  transform: translateX(-50%) translateY(12px);
+}
+.toast-leave-to {
+  opacity: 0;
+  transform: translateX(-50%) translateY(-8px);
 }
 
 /* ── Responsive ── */

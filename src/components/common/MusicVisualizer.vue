@@ -207,10 +207,7 @@ function drawWave(ctx, primaryRgb, secondaryRgb) {
   }
   ctx.strokeStyle = props.color
   ctx.lineWidth = 2
-  ctx.shadowColor = props.color
-  ctx.shadowBlur = 12
   ctx.stroke()
-  ctx.shadowBlur = 0
 }
 
 function drawCircle(ctx, primaryRgb, secondaryRgb) {

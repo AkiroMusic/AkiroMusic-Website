@@ -223,16 +223,3 @@
 .visible .reveal-delay-7 { animation-delay: 0.7s; }
 .visible .reveal-delay-8 { animation-delay: 0.8s; }
 .visible .reveal-delay-9 { animation-delay: 0.9s; }
-
-/* ── Background image skeleton fade-in ─────────────────────────────────────────
- * Lazy-loaded images start invisible and fade in on load.
- * The parent container provides the dark placeholder color.
- * ────────────────────────────────────────────────────────────────────────────── */
-.bg-image {
-  animation: bgFadeIn 0.8s ease forwards;
-}
-
-@keyframes bgFadeIn {
-  from { opacity: 0; }
-  to { opacity: 1; }
-}

@@ -39,6 +39,15 @@
         Enter the Rhythm
       </a>
     </div>
+
+    <!-- Mobile scroll hint -->
+    <div class="scroll-hint" aria-hidden="true">
+      <svg class="scroll-arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <polyline points="7 13 12 18 17 13"/>
+        <polyline points="7 6 12 11 17 6"/>
+      </svg>
+      <span class="scroll-text">Scroll</span>
+    </div>
   </section>
 </template>
 
@@ -58,7 +67,7 @@ const titleChars = computed(() => fullTitle.split(''))
 const typedCount = ref(0)
 const isTyping = ref(false)
 
-useAmbientParticles(canvasRef, { color: '#FFB800', count: 25, secondaryColor: '#a855f7', secondaryRatio: 0.15 })
+const { pauseAnimation, resumeAnimation } = useAmbientParticles(canvasRef, { color: '#FFB800', count: 25, secondaryColor: '#a855f7', secondaryRatio: 0.15 })
 
 // ── Mouse parallax ──
 const mouseX = ref(0)
@@ -109,6 +118,19 @@ const onMouseMove = (e) => {
   mouseY.value = (e.clientY - rect.top - cy) / cy
 }
 
+const startParallax = () => {
+  if (rafId === null && !isMobile) {
+    rafId = requestAnimationFrame(animate)
+  }
+}
+
+const stopParallax = () => {
+  if (rafId !== null) {
+    cancelAnimationFrame(rafId)
+    rafId = null
+  }
+}
+
 onMounted(() => {
   isMobile = window.matchMedia('(max-width: 768px)').matches
   if (!isMobile) {
@@ -117,9 +139,7 @@ onMounted(() => {
 })
 
 onUnmounted(() => {
-  if (rafId !== null) {
-    cancelAnimationFrame(rafId)
-  }
+  stopParallax()
 })
 
 // 打字速度配置：每个字符的延迟（ms）
@@ -145,6 +165,16 @@ const typeWriter = (index = 0) => {
 }
 
 watch(isInView, (visible) => {
+  // Pause / resume canvas particles
+  if (visible) {
+    resumeAnimation()
+    startParallax()
+  } else {
+    pauseAnimation()
+    stopParallax()
+  }
+
+  // Trigger typewriter on first appearance
   if (visible && typedCount.value === 0) {
     setTimeout(() => typeWriter(0), 2000)
   }
@@ -423,6 +453,47 @@ watch(isInView, (visible) => {
   100% {
     transform: scale(1);
     opacity: 1;
+  }
+}
+
+/* ====== Mobile Scroll Hint ====== */
+
+.scroll-hint {
+  display: none;
+}
+
+@media (max-width: 768px) {
+  .scroll-hint {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 6px;
+    position: absolute;
+    bottom: 36px;
+    left: 50%;
+    transform: translateX(-50%);
+    z-index: 2;
+    color: var(--color-text-muted);
+    animation: scrollHintBreathe 2.5s ease-in-out infinite;
+    pointer-events: none;
+  }
+
+  .scroll-arrow {
+    width: 20px;
+    height: 20px;
+  }
+
+  .scroll-text {
+    font-family: var(--font-body);
+    font-size: var(--font-size-xs);
+    text-transform: uppercase;
+    letter-spacing: 0.15em;
+    opacity: 0.6;
+  }
+
+  @keyframes scrollHintBreathe {
+    0%, 100% { opacity: 0.3; transform: translateX(-50%) translateY(0); }
+    50% { opacity: 0.8; transform: translateX(-50%) translateY(6px); }
   }
 }
 </style>

@@ -81,7 +81,6 @@ const { elementRef, isInView } = useInView({ threshold: 0.2 })
   width: 100%;
   height: 100%;
   z-index: 0;
-  background: #0a0a0a;
 }
 
 .bg-image {
@@ -207,11 +206,8 @@ const { elementRef, isInView } = useInView({ threshold: 0.2 })
   padding: var(--spacing-lg) var(--spacing-xl);
   max-width: 600px;
   width: 100%;
-  background: rgba(255, 255, 255, 0.05);
-  backdrop-filter: blur(12px);
-  -webkit-backdrop-filter: blur(12px);
+  background: rgba(20, 20, 25, 0.55);
   border-radius: var(--radius-md);
-  border-left: 3px solid var(--color-accent);
 }
 
 .bio-quote p {
@@ -272,9 +268,7 @@ const { elementRef, isInView } = useInView({ threshold: 0.2 })
 .about-tagline {
   padding: var(--spacing-lg);
   border-top: 1px solid rgba(255, 255, 255, 0.08);
-  background: rgba(255, 255, 255, 0.05);
-  backdrop-filter: blur(12px);
-  -webkit-backdrop-filter: blur(12px);
+  background: rgba(20, 20, 25, 0.55);
   border-radius: var(--radius-md);
 }
 

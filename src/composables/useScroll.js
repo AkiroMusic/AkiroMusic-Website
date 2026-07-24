@@ -1,7 +1,7 @@
 import { ref, computed, onMounted, onUnmounted } from 'vue'
 
 export function useScroll(sections = 5, options = {}) {
-  const wheelDebounce = options.wheelDebounce ?? 1050
+  const wheelDebounce = options.wheelDebounce ?? 750
 
   const currentSection = ref(0)
   const isScrolling = ref(false)
@@ -19,7 +19,7 @@ export function useScroll(sections = 5, options = {}) {
 
     const container = document.querySelector('.sections-container')
     if (container) {
-      container.style.transform = `translateY(-${index * 100}vh)`
+      container.style.transform = `translate3d(0, -${index * 100}vh, 0)`
     }
 
     setTimeout(() => {

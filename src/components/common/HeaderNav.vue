@@ -17,43 +17,11 @@
           {{ item.label }}
         </button>
       </nav>
-
-      <!-- Mobile hamburger -->
-      <button
-        class="hamburger"
-        :class="{ open: menuOpen }"
-        @click="menuOpen = !menuOpen"
-        aria-label="Toggle menu"
-        aria-expanded="menuOpen"
-      >
-        <span class="hamburger__line"></span>
-        <span class="hamburger__line"></span>
-        <span class="hamburger__line"></span>
-      </button>
     </div>
-
-    <!-- Mobile overlay menu -->
-    <Transition name="menu-fade">
-      <div v-if="menuOpen" class="mobile-menu" @click.self="menuOpen = false">
-        <nav class="mobile-menu__nav">
-          <button
-            v-for="(item, index) in navItems"
-            :key="item.label"
-            class="mobile-menu__link"
-            :class="{ active: activeSection === index }"
-            @click="handleMobileNav(index)"
-          >
-            {{ item.label }}
-          </button>
-        </nav>
-      </div>
-    </Transition>
   </header>
 </template>
 
 <script setup>
-import { ref } from 'vue'
-
 const props = defineProps({
   activeSection: {
     type: Number,
@@ -62,7 +30,6 @@ const props = defineProps({
 })
 
 const emit = defineEmits(['navigate'])
-const menuOpen = ref(false)
 
 const navItems = [
   { label: 'Home', index: 0 },
@@ -74,11 +41,6 @@ const navItems = [
 
 const scrollToHome = () => {
   emit('navigate', 0)
-}
-
-function handleMobileNav(index) {
-  menuOpen.value = false
-  emit('navigate', index)
 }
 </script>
 
@@ -177,108 +139,7 @@ function handleMobileNav(index) {
   width: 100%;
 }
 
-/* ── Hamburger (mobile only) ── */
-.hamburger {
-  display: none;
-  flex-direction: column;
-  justify-content: center;
-  align-items: center;
-  gap: 5px;
-  width: 44px;
-  height: 44px;
-  background: none;
-  border: none;
-  cursor: pointer;
-  padding: 0;
-  -webkit-tap-highlight-color: transparent;
-}
-
-.hamburger__line {
-  display: block;
-  width: 22px;
-  height: 2px;
-  background: var(--color-text);
-  border-radius: 1px;
-  transition: transform 0.3s ease, opacity 0.3s ease;
-  transform-origin: center;
-}
-
-.hamburger.open .hamburger__line:nth-child(1) {
-  transform: translateY(7px) rotate(45deg);
-}
-
-.hamburger.open .hamburger__line:nth-child(2) {
-  opacity: 0;
-}
-
-.hamburger.open .hamburger__line:nth-child(3) {
-  transform: translateY(-7px) rotate(-45deg);
-}
-
-/* ── Mobile overlay menu ── */
-.mobile-menu {
-  position: fixed;
-  inset: 0;
-  top: 60px;
-  z-index: var(--z-header);
-  background: rgba(10, 10, 10, 0.92);
-  backdrop-filter: blur(20px);
-  -webkit-backdrop-filter: blur(20px);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-}
-
-.mobile-menu__nav {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: var(--spacing-xl);
-}
-
-.mobile-menu__link {
-  background: none;
-  border: none;
-  font-family: var(--font-display);
-  font-size: var(--font-size-h2);
-  font-weight: var(--font-weight-display);
-  color: var(--color-text-secondary);
-  letter-spacing: var(--letter-spacing-wider);
-  text-transform: uppercase;
-  cursor: pointer;
-  transition: color 0.3s, transform 0.2s;
-  padding: var(--spacing-sm) var(--spacing-lg);
-}
-
-.mobile-menu__link:hover {
-  color: var(--color-accent);
-  transform: scale(1.05);
-}
-
-.mobile-menu__link.active {
-  color: var(--color-accent);
-}
-
-/* ── Menu transition ── */
-.menu-fade-enter-active {
-  transition: opacity 0.25s ease, transform 0.25s ease;
-}
-
-.menu-fade-leave-active {
-  transition: opacity 0.2s ease, transform 0.2s ease;
-}
-
-.menu-fade-enter-from {
-  opacity: 0;
-  transform: translateY(-10px);
-}
-
-.menu-fade-leave-to {
-  opacity: 0;
-  transform: translateY(-10px);
-}
-
-/* ── Mobile ── */
+/* ── Mobile: hide nav links ── */
 @media (max-width: 768px) {
   .logo-text {
     overflow: hidden;
@@ -289,10 +150,6 @@ function handleMobileNav(index) {
 
   .nav-links {
     display: none;
-  }
-
-  .hamburger {
-    display: flex;
   }
 }
 </style>

@@ -18,6 +18,7 @@
             target="_blank"
             rel="noopener noreferrer"
             class="album-card glass-card"
+            :class="{ 'album-card--playing': isTrackPlaying(album.audioFile) }"
           >
             <div class="album-header">
               <div class="album-cover">
@@ -36,17 +37,7 @@
                 </p>
               </div>
             </div>
-            <p
-              class="album-description"
-              :class="{ expanded: expandedAlbum === index }"
-              @wheel.stop
-            >{{ album.description }}</p>
-            <button
-              class="album-expand-btn"
-              @click.prevent="toggleExpand(index)"
-            >
-              {{ expandedAlbum === index ? 'Show less' : 'Read more' }}
-            </button>
+            <p class="album-description" @wheel.stop>{{ album.description }}</p>
           </a>
           <button
             class="album-play-btn"
@@ -76,11 +67,6 @@ import AppIcon from '../common/AppIcon.vue'
 const { elementRef, isInView } = useInView({ threshold: 0.2 })
 const audio = inject('audio')
 const currentTrackFile = ref('')
-const expandedAlbum = ref(-1)
-
-function toggleExpand(index) {
-  expandedAlbum.value = expandedAlbum.value === index ? -1 : index
-}
 
 const albums = [
   {
@@ -179,7 +165,6 @@ onUnmounted(() => {
   width: 100%;
   height: 100%;
   z-index: 0;
-  background: #0a0a0a;
 }
 
 .bg-image {
@@ -247,9 +232,20 @@ onUnmounted(() => {
   flex-direction: column;
   gap: var(--spacing-sm);
   padding: var(--spacing-lg);
-  transition: transform var(--transition-slow), box-shadow var(--transition-slow);
+  transition: transform var(--transition-slow), box-shadow var(--transition-slow), border-color var(--transition-slow);
   color: inherit;
   text-decoration: none;
+}
+
+/* Active playing state highlight */
+.album-card--playing {
+  border-color: rgba(255, 184, 0, 0.5);
+  background: rgba(255, 184, 0, 0.06);
+  box-shadow: 0 0 24px rgba(255, 184, 0, 0.12), inset 0 0 30px rgba(255, 184, 0, 0.04);
+}
+
+.album-card--playing .album-title {
+  text-shadow: 0 0 12px rgba(255, 184, 0, 0.4);
 }
 
 /* Album header: cover + title side by side */
@@ -386,29 +382,27 @@ onUnmounted(() => {
   font-size: var(--font-size-small);
   line-height: 1.7;
   max-height: 4.5em;
-  overflow: hidden;
+  overflow-y: auto;
   overscroll-behavior: contain;
-  transition: max-height 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+  scrollbar-width: thin;
+  scrollbar-color: rgba(255, 184, 0, 0.3) transparent;
 }
 
-.album-description.expanded {
-  max-height: 600px;
+.album-description::-webkit-scrollbar {
+  width: 4px;
 }
 
-.album-expand-btn {
-  background: none;
-  border: none;
-  color: var(--color-text-muted);
-  font-family: var(--font-body);
-  font-size: var(--font-size-xs);
-  cursor: pointer;
-  padding: 4px 0;
-  transition: color 0.2s;
-  letter-spacing: 0.03em;
+.album-description::-webkit-scrollbar-track {
+  background: transparent;
 }
 
-.album-expand-btn:hover {
-  color: var(--color-accent);
+.album-description::-webkit-scrollbar-thumb {
+  background: rgba(255, 184, 0, 0.3);
+  border-radius: 2px;
+}
+
+.album-description::-webkit-scrollbar-thumb:hover {
+  background: rgba(255, 184, 0, 0.5);
 }
 
 /* Mobile */
@@ -429,18 +423,6 @@ onUnmounted(() => {
   .album-cover {
     width: 80px;
     height: 80px;
-  }
-
-  /* Touch optimization */
-  .album-card {
-    -webkit-user-select: none;
-    user-select: none;
-    touch-action: manipulation;
-  }
-
-  .album-play-btn {
-    min-height: 44px;
-    min-width: 44px;
   }
 }
 </style>

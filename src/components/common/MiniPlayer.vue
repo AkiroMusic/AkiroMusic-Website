@@ -106,7 +106,7 @@
 </template>
 
 <script setup>
-import { ref, computed, onMounted, inject } from 'vue'
+import { ref, computed, onMounted, onUnmounted, inject, watch } from 'vue'
 import MusicVisualizer from './MusicVisualizer.vue'
 
 const audio = inject('audio')
@@ -140,6 +140,32 @@ function setTrackInfo(info) {
 if (audio) {
   audio._setTrackInfo = setTrackInfo
 }
+
+// ── Dynamic tab title ──
+const BASE_TITLE = 'AkiroMusic - Music Producer'
+
+watch(
+  () => audio.isPlaying.value,
+  (playing) => {
+    if (playing && currentTitle.value) {
+      document.title = `\u25B6 ${currentTitle.value} - AkiroMusic`
+    } else {
+      document.title = BASE_TITLE
+    }
+  }
+)
+
+watch(currentTitle, (title) => {
+  if (audio.isPlaying.value && title) {
+    document.title = `\u25B6 ${title} - AkiroMusic`
+  } else if (!audio.isPlaying.value) {
+    document.title = BASE_TITLE
+  }
+})
+
+onUnmounted(() => {
+  document.title = BASE_TITLE
+})
 
 const progressPercent = computed(() => {
   const dur = audio.duration.value
@@ -474,7 +500,7 @@ onMounted(() => {
     padding: var(--spacing-xs) var(--spacing-md);
   }
 
-  .mini-player__volume-slider {
+  .mini-player__volume {
     display: none;
   }
 
