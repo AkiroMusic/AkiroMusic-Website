@@ -171,9 +171,7 @@ const socialLinks = [
   opacity: 0;
   transform: translateY(20px);
   transition: all 0.8s cubic-bezier(0.4, 0, 0.2, 1);
-  background: rgba(10, 10, 10, 0.25);
-  backdrop-filter: blur(12px);
-  -webkit-backdrop-filter: blur(12px);
+  background: rgba(10, 10, 10, 0.55);
   border: 1px solid var(--glass-border);
   border-radius: var(--radius-xl);
 }

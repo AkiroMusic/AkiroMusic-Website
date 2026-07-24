@@ -1,15 +1,32 @@
 import { ref, computed, onMounted, onUnmounted } from 'vue'
 
-export function useScroll(sections = 5, options = {}) {
-  const wheelDebounce = options.wheelDebounce ?? 750
+export function useScroll(sections = 5) {
+  // Transition lock: matches CSS transform transition (0.65s) + buffer
+  const TRANSITION_MS = 700
 
   const currentSection = ref(0)
   const isScrolling = ref(false)
   const scrollDirection = ref(null)
-  let lastScrollTime = 0
+  let scrollTimer = null
+  let queuedDirection = null
 
   const isAtTop = computed(() => currentSection.value === 0)
   const isAtBottom = computed(() => currentSection.value === sections - 1)
+
+  const finishScroll = () => {
+    isScrolling.value = false
+
+    // Execute queued scroll with a brief settle time —
+    // gives the user a moment to register the page landed
+    if (queuedDirection) {
+      const dir = queuedDirection
+      queuedDirection = null
+      scrollTimer = setTimeout(() => {
+        if (dir === 'down') scrollToSection(currentSection.value + 1)
+        else scrollToSection(currentSection.value - 1)
+      }, 200)
+    }
+  }
 
   const scrollToSection = (index) => {
     if (index < 0 || index >= sections || isScrolling.value) return false
@@ -22,36 +39,37 @@ export function useScroll(sections = 5, options = {}) {
       container.style.transform = `translate3d(0, -${index * 100}vh, 0)`
     }
 
-    setTimeout(() => {
-      isScrolling.value = false
-    }, wheelDebounce)
+    clearTimeout(scrollTimer)
+    scrollTimer = setTimeout(finishScroll, TRANSITION_MS)
 
     return true
   }
 
   const handleWheel = (e) => {
     e.preventDefault()
-    const now = Date.now()
-    if (now - lastScrollTime < wheelDebounce) return
-    lastScrollTime = now
 
-    scrollDirection.value = e.deltaY > 0 ? 'down' : 'up'
+    const dir = e.deltaY > 0 ? 'down' : 'up'
+    scrollDirection.value = dir
 
-    if (e.deltaY > 0) {
-      scrollToSection(currentSection.value + 1)
-    } else if (e.deltaY < 0) {
-      scrollToSection(currentSection.value - 1)
+    if (isScrolling.value) {
+      queuedDirection = dir // overwrite — never accumulate
+      return
     }
+
+    if (dir === 'down') scrollToSection(currentSection.value + 1)
+    else scrollToSection(currentSection.value - 1)
   }
 
   const handleKeydown = (e) => {
     if (e.key === 'ArrowDown') {
       e.preventDefault()
       scrollDirection.value = 'down'
+      if (isScrolling.value) { queuedDirection = 'down'; return }
       scrollToSection(currentSection.value + 1)
     } else if (e.key === 'ArrowUp') {
       e.preventDefault()
       scrollDirection.value = 'up'
+      if (isScrolling.value) { queuedDirection = 'up'; return }
       scrollToSection(currentSection.value - 1)
     }
   }
@@ -66,12 +84,11 @@ export function useScroll(sections = 5, options = {}) {
     const touchEndY = e.changedTouches[0].clientY
     const diff = touchStartY - touchEndY
     if (Math.abs(diff) > 50) {
-      scrollDirection.value = diff > 0 ? 'down' : 'up'
-      if (diff > 0) {
-        scrollToSection(currentSection.value + 1)
-      } else {
-        scrollToSection(currentSection.value - 1)
-      }
+      const dir = diff > 0 ? 'down' : 'up'
+      scrollDirection.value = dir
+      if (isScrolling.value) { queuedDirection = dir; return }
+      if (dir === 'down') scrollToSection(currentSection.value + 1)
+      else scrollToSection(currentSection.value - 1)
     }
   }
 
@@ -83,6 +100,7 @@ export function useScroll(sections = 5, options = {}) {
   })
 
   onUnmounted(() => {
+    clearTimeout(scrollTimer)
     window.removeEventListener('wheel', handleWheel)
     window.removeEventListener('keydown', handleKeydown)
     window.removeEventListener('touchstart', handleTouchStart)

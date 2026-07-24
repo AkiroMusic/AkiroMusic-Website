@@ -1,5 +1,5 @@
 <template>
-  <div id="app" class="app" :class="{ scrolling: isScrolling }">
+  <div id="app" class="app">
     <PageLoader @loaded="onLoaded" />
     <HeaderNav :activeSection="currentSection" @navigate="scrollToSection" />
     <SidebarNav :activeSection="currentSection" @navigate="scrollToSection" />
@@ -31,7 +31,7 @@ import PlatformSection from './components/sections/PlatformSection.vue'
 import ContactSection from './components/sections/ContactSection.vue'
 
 const isLoaded = ref(false)
-const { currentSection, isScrolling, scrollToSection } = useScroll(5)
+const { currentSection, scrollToSection } = useScroll(5)
 
 const audio = useAudioEngine()
 provide('audio', audio)
@@ -98,33 +98,10 @@ onUnmounted(() => {
   width: 100%;
   opacity: 0;
   will-change: transform;
-  transition: transform 0.65s cubic-bezier(0.25, 1, 0.5, 1),
-              opacity 0.6s ease;
+  transition: transform 0.65s cubic-bezier(0.25, 1, 0.5, 1);
 }
 
 .sections-container.loaded {
   opacity: 1;
-}
-
-/* 滚动过渡暗化遮罩 */
-.app::after {
-  content: '';
-  position: fixed;
-  inset: 0;
-  pointer-events: none;
-  z-index: 50;
-  background: black;
-  opacity: 0;
-  will-change: opacity;
-}
-
-.app.scrolling::after {
-  animation: scrollDimPulse 1.0s cubic-bezier(0.22, 1, 0.36, 1);
-}
-
-@keyframes scrollDimPulse {
-  0% { opacity: 0; }
-  20% { opacity: 0.06; }
-  100% { opacity: 0; }
 }
 </style>
