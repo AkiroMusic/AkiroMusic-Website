@@ -31,8 +31,8 @@ Personal musician website of AkiroMusic — an independent EDM producer speciali
 ### Installation
 
 ```bash
-git clone https://github.com/AkiroMusic/akiromusic-website.git
-cd akiromusic-website
+git clone https://github.com/AkiroMusic/AkiroMusic-Website.git
+cd AkiroMusic-Website
 npm install
 ```
 
@@ -113,8 +113,8 @@ AkiroMusic 的个人音乐人网站 —— 独立 EDM 制作人，专注于 Hous
 ### 安装
 
 ```bash
-git clone https://github.com/AkiroMusic/akiromusic-website.git
-cd akiromusic-website
+git clone https://github.com/AkiroMusic/AkiroMusic-Website.git
+cd AkiroMusic-Website
 npm install
 ```
 
