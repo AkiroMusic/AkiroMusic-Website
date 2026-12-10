@@ -1,10 +1,10 @@
 <template>
-  <div id="app" class="app">
-    <PageLoader @loaded="onLoaded" />
-    <HeaderNav :activeSection="currentSection" @navigate="scrollToSection" />
-    <SidebarNav :activeSection="currentSection" @navigate="scrollToSection" />
+  <div class="app">
+    <a class="skip-link" href="#main-content">Skip to content</a>
+    <HeaderNav :active-section="currentSection" @navigate="scrollToSection" />
+    <SidebarNav :active-section="currentSection" @navigate="scrollToSection" />
 
-    <main class="sections-container" :class="{ loaded: isLoaded }">
+    <main id="main-content" class="sections-container" tabindex="-1">
       <HomeSection @navigate="scrollToSection" />
       <AboutSection />
       <AlbumSection />
@@ -17,10 +17,9 @@
 </template>
 
 <script setup>
-import { ref, provide, onMounted, onUnmounted } from 'vue'
+import { provide, onMounted, onUnmounted } from 'vue'
 import { useScroll } from './composables/useScroll'
 import { useAudioEngine } from './composables/useAudioEngine'
-import PageLoader from './components/common/PageLoader.vue'
 import HeaderNav from './components/common/HeaderNav.vue'
 import SidebarNav from './components/common/SidebarNav.vue'
 import MiniPlayer from './components/common/MiniPlayer.vue'
@@ -30,78 +29,44 @@ import AlbumSection from './components/sections/AlbumSection.vue'
 import PlatformSection from './components/sections/PlatformSection.vue'
 import ContactSection from './components/sections/ContactSection.vue'
 
-const isLoaded = ref(false)
-const { currentSection, scrollToSection } = useScroll(5)
-
+const { currentSection, scrollToSection } = useScroll()
 const audio = useAudioEngine()
 provide('audio', audio)
+let previousVolume = 0.8
 
-const onLoaded = () => {
-  isLoaded.value = true
-}
+const onKeydown = event => {
+  if (event.defaultPrevented || event.repeat || event.ctrlKey || event.metaKey || event.altKey) return
+  if (event.target.closest?.('a, button, input, textarea, select, summary, [contenteditable], [role="slider"]')) return
+  if (!audio.currentTrackUrl?.value) return
 
-// ── Keyboard shortcuts for audio ──
-
-const onKeydown = (e) => {
-  // Skip if user is typing in an input/textarea
-  const tag = e.target.tagName
-  if (tag === 'INPUT' || tag === 'TEXTAREA' || e.target.isContentEditable) return
-
-  switch (e.code) {
+  switch (event.code) {
     case 'Space':
-      e.preventDefault()
+      event.preventDefault()
       audio.initAudio()
-      audio.toggle()
+      void audio.toggle()
       break
     case 'KeyM':
-      e.preventDefault()
+      event.preventDefault()
       if (audio.volume.value > 0) {
-        audio._prevVolume = audio.volume.value
+        previousVolume = audio.volume.value
         audio.volume.value = 0
       } else {
-        audio.volume.value = audio._prevVolume ?? 0.8
+        audio.volume.value = previousVolume
       }
       break
     case 'ArrowLeft':
-      e.preventDefault()
-      window.dispatchEvent(new CustomEvent('audio-prev'))
-      break
     case 'ArrowRight':
-      e.preventDefault()
-      window.dispatchEvent(new CustomEvent('audio-next'))
+      event.preventDefault()
+      window.dispatchEvent(new CustomEvent(event.code === 'ArrowLeft' ? 'audio-prev' : 'audio-next'))
       break
   }
 }
 
-onMounted(() => {
-  window.addEventListener('keydown', onKeydown)
-})
-
-onUnmounted(() => {
-  window.removeEventListener('keydown', onKeydown)
-})
+onMounted(() => window.addEventListener('keydown', onKeydown))
+onUnmounted(() => window.removeEventListener('keydown', onKeydown))
 </script>
 
 <style>
 @import './styles/global.css';
 @import './styles/animations.css';
-</style>
-
-<style scoped>
-.app {
-  width: 100%;
-  height: 100vh;
-  overflow: hidden;
-}
-
-.sections-container {
-  width: 100%;
-  opacity: 0;
-  will-change: transform;
-  transition: transform 0.65s cubic-bezier(0.25, 1, 0.5, 1);
-}
-
-.sections-container.loaded {
-  opacity: 1;
-}
 </style>

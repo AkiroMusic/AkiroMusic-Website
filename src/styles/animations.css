@@ -1,211 +1,21 @@
-/* ── 呼吸光效 (柔和版) ── */
-@keyframes breathe {
-  0%, 100% {
-    box-shadow: 0 0 15px rgba(255, 184, 0, 0.2);
-  }
-  50% {
-    box-shadow: 0 0 30px rgba(255, 184, 0, 0.35);
-  }
-}
-
-/* ── 打字机光标闪烁 ── */
-@keyframes blink {
-  0%, 50% { opacity: 1; }
-  51%, 100% { opacity: 0; }
-}
-
-/* ── 滑入动画集 ── */
-@keyframes slideInUp {
-  from { opacity: 0; transform: translateY(30px); }
-  to { opacity: 1; transform: translateY(0); }
-}
-
-@keyframes slideInLeft {
-  from { opacity: 0; transform: translateX(-40px); }
-  to { opacity: 1; transform: translateX(0); }
-}
-
-@keyframes slideInRight {
-  from { opacity: 0; transform: translateX(40px); }
-  to { opacity: 1; transform: translateX(0); }
-}
-
-@keyframes fadeIn {
-  from { opacity: 0; }
-  to { opacity: 1; }
-}
-
-@keyframes fadeInScale {
-  from { opacity: 0; transform: scale(0.9); }
-  to { opacity: 1; transform: scale(1); }
-}
-
-/* ── 加载旋转 ── */
-@keyframes spin {
-  from { transform: rotate(0deg); }
-  to { transform: rotate(360deg); }
-}
-
-/* ── 脉冲 ── */
-@keyframes pulse {
-  0%, 100% { opacity: 1; }
-  50% { opacity: 0.5; }
-}
-
-/* ── 页面切换 ── */
-@keyframes pageLeave {
-  from { opacity: 1; transform: scale(1); }
-  to { opacity: 0; transform: scale(0.92); }
-}
-
-@keyframes pageEnter {
-  from { opacity: 0; transform: scale(1.05); }
-  to { opacity: 1; transform: scale(1); }
-}
-
-/* ── EDM 主题新动画 ── */
-
-/* Glitch 抖动 — 用于 section 切换或 hover */
-@keyframes glitch {
-  0% { transform: translate(0); }
-  20% { transform: translate(-2px, 2px); }
-  40% { transform: translate(2px, -1px); }
-  60% { transform: translate(-1px, 1px); }
-  80% { transform: translate(1px, -2px); }
-  100% { transform: translate(0); }
-}
-
-/* 波形脉冲 — 音乐可视化基础 */
-@keyframes waveformPulse {
-  0%, 100% { transform: scaleY(1); opacity: 0.6; }
-  50% { transform: scaleY(1.4); opacity: 1; }
-}
-
-/* 渐变位移 — 用于背景氛围 */
-@keyframes gradientShift {
-  0% { background-position: 0% 50%; }
-  50% { background-position: 100% 50%; }
-  100% { background-position: 0% 50%; }
-}
-
-/* 频谱环旋转 — 类似唱片/频谱效果 */
-@keyframes spectrogramSpin {
-  from { transform: rotate(0deg); }
-  to { transform: rotate(360deg); }
-}
-
-/* 浮动音符/装饰 */
-@keyframes floatDrift {
-  0%, 100% { transform: translateY(0) rotate(0deg); opacity: 0.06; }
-  50% { transform: translateY(-20px) rotate(5deg); opacity: 0.12; }
-}
-
-/* 旋转渐变光环 (头像) */
-@keyframes gradientRing {
-  0% { transform: rotate(0deg); }
-  100% { transform: rotate(360deg); }
-}
-
-/* 均衡器条动画 */
-@keyframes eqBar {
-  0%, 100% { height: 20%; }
-  25% { height: 60%; }
-  50% { height: 35%; }
-  75% { height: 80%; }
-}
-
-/* ── 工具类 ── */
-.fade-in-up {
-  animation: slideInUp 600ms cubic-bezier(0.4, 0, 0.2, 1) forwards;
-}
-
-.fade-in-left {
-  animation: slideInLeft 600ms cubic-bezier(0.4, 0, 0.2, 1) forwards;
-}
-
-.fade-in-right {
-  animation: slideInRight 600ms cubic-bezier(0.4, 0, 0.2, 1) forwards;
-}
-
-.fade-in-scale {
-  animation: fadeInScale 800ms cubic-bezier(0.4, 0, 0.2, 1) forwards;
-}
-
-.breathe {
-  animation: breathe 3s ease-in-out infinite;
-}
-
-/* ── Scroll Reveal System ──────────────────────────────────────────────────────
- * Usage: Add .reveal .reveal-{direction} to elements.
- * When parent gets .visible class, children animate in with stagger delays.
- * Pure CSS animations — zero JS overhead, GPU-composited transforms.
- * ────────────────────────────────────────────────────────────────────────────── */
-
-.reveal {
-  opacity: 0;
-  will-change: transform, opacity;
-}
-
-/* Direction variants */
-.reveal-up {
-  transform: translateY(40px);
-}
-
-.reveal-left {
-  transform: translateX(-50px);
-}
-
-.reveal-right {
-  transform: translateX(50px);
-}
-
-.reveal-scale {
-  transform: scale(0.85);
-}
-
-.reveal-fade {
-  transform: none;
-}
-
-/* Trigger: when .visible is on the parent, animate all .reveal children */
-.visible .reveal {
-  animation: revealUp 700ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
-}
-
-.visible .reveal-left {
-  animation-name: revealLeft;
-}
-
-.visible .reveal-right {
-  animation-name: revealRight;
-}
-
-.visible .reveal-scale {
-  animation-name: revealScale;
-}
-
-.visible .reveal-fade {
-  animation-name: revealFade;
-}
-
 @keyframes revealUp {
-  from { opacity: 0; transform: translateY(40px); }
-  to { opacity: 1; transform: translateY(0); }
+  from { opacity: 0; transform: translateY(20px); }
+  to { opacity: 1; transform: none; }
 }
 
 @keyframes revealLeft {
-  from { opacity: 0; transform: translateX(-50px); }
-  to { opacity: 1; transform: translateX(0); }
+  from { opacity: 0; transform: translateX(-40px); }
+  to { opacity: 1; transform: none; }
 }
 
 @keyframes revealRight {
-  from { opacity: 0; transform: translateX(50px); }
-  to { opacity: 1; transform: translateX(0); }
+  from { opacity: 0; transform: translateX(40px); }
+  to { opacity: 1; transform: none; }
 }
 
 @keyframes revealScale {
-  from { opacity: 0; transform: scale(0.85); }
-  to { opacity: 1; transform: scale(1); }
+  from { opacity: 0; transform: scale(0.96); }
+  to { opacity: 1; transform: none; }
 }
 
 @keyframes revealFade {
@@ -213,13 +23,58 @@
   to { opacity: 1; }
 }
 
-/* Stagger delays — add .reveal-delay-N to elements for sequential animation */
-.visible .reveal-delay-1 { animation-delay: 0.1s; }
-.visible .reveal-delay-2 { animation-delay: 0.2s; }
-.visible .reveal-delay-3 { animation-delay: 0.3s; }
-.visible .reveal-delay-4 { animation-delay: 0.4s; }
-.visible .reveal-delay-5 { animation-delay: 0.5s; }
-.visible .reveal-delay-6 { animation-delay: 0.6s; }
-.visible .reveal-delay-7 { animation-delay: 0.7s; }
-.visible .reveal-delay-8 { animation-delay: 0.8s; }
-.visible .reveal-delay-9 { animation-delay: 0.9s; }
+@keyframes fadeIn {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+@keyframes spin {
+  to { transform: rotate(360deg); }
+}
+
+@keyframes resonanceDraw {
+  from { stroke-dasharray: 1; stroke-dashoffset: 1; }
+  to { stroke-dasharray: 1; stroke-dashoffset: 0; }
+}
+
+@keyframes edgeBreathe {
+  0%, 100% { opacity: 0.25; }
+  50% { opacity: 0.9; }
+}
+
+@keyframes copyGleam {
+  from { transform: scaleX(0.2); opacity: 1; }
+  to { transform: scaleX(1); opacity: 0.65; }
+}
+
+/*
+ * Per-visit entrances. Sections toggle .is-revealed whenever they enter the view, so
+ * every page turn replays its content like the original site's slide transitions.
+ * The hidden base lives under no-preference only, and the animation fills backwards
+ * so finished elements return to their natural styles and keep their hover transforms.
+ */
+@media (prefers-reduced-motion: no-preference) {
+  .reveal { opacity: 0; }
+  .reveal-up { transform: translateY(20px); }
+  .reveal-left { transform: translateX(-40px); }
+  .reveal-right { transform: translateX(40px); }
+  .reveal-scale { transform: scale(0.96); }
+  .reveal-fade { transform: none; }
+
+  .is-revealed .reveal {
+    opacity: 1;
+    transform: none;
+    animation: revealUp 560ms var(--transition-ease-out) backwards;
+  }
+  .is-revealed .reveal-left { animation-name: revealLeft; }
+  .is-revealed .reveal-right { animation-name: revealRight; }
+  .is-revealed .reveal-scale { animation-name: revealScale; }
+  .is-revealed .reveal-fade { animation-name: revealFade; }
+
+  .is-revealed .reveal-delay-1 { animation-delay: 60ms; }
+  .is-revealed .reveal-delay-2 { animation-delay: 120ms; }
+  .is-revealed .reveal-delay-3 { animation-delay: 180ms; }
+  .is-revealed .reveal-delay-4 { animation-delay: 240ms; }
+  .is-revealed .reveal-delay-5 { animation-delay: 300ms; }
+  .is-revealed .reveal-delay-6 { animation-delay: 360ms; }
+}

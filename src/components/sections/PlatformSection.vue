@@ -1,26 +1,17 @@
 <template>
-  <section id="register" class="platform-section" ref="elementRef">
-    <div class="platform-bg">
-      <img src="/img/background/Music Links.webp" alt="" class="bg-image" loading="lazy" decoding="async" />
-    </div>
-    <div class="platform-content" :class="{ visible: isInView }">
-      <h2 class="section-title reveal reveal-up">Music Platforms</h2>
+  <section id="platforms" ref="elementRef" class="platform-section" tabindex="-1" aria-labelledby="platform-title">
+    <SectionBackdrop name="platforms" />
+    <div class="section-shell" :class="{ 'is-revealed': isActive }">
+      <div class="platform-heading reveal">
+        <p class="section-kicker">03 / Around the web</p>
+        <h2 id="platform-title" class="section-heading">Find me online.</h2>
+        <p class="section-copy">Music, projects, and a little of what happens in between.</p>
+      </div>
       <div class="platform-grid">
-        <a
-          v-for="(platform, index) in platforms"
-          :key="platform.name"
-          :href="platform.url"
-          target="_blank"
-          rel="noopener noreferrer"
-          class="platform-card glass-card reveal reveal-scale"
-          :class="{ ['reveal-delay-' + (index + 1)]: true }"
-          :style="{
-            '--brand-color': platform.color,
-          }"
-        >
-          <img :src="platform.icon" :alt="platform.name + ' icon'" class="platform-icon" loading="lazy" />
-          <span class="platform-name">{{ platform.name }}</span>
-          <span class="platform-desc">{{ platform.description }}</span>
+        <a v-for="(platform, index) in platforms" :key="platform.name" :href="platform.url" class="platform-card glass-panel glass-quiet reveal" :class="`reveal-delay-${(index % 3) + 1}`" :style="{ '--brand-color': platform.color }" target="_blank" rel="noopener noreferrer">
+          <img :src="platform.icon" alt="" class="platform-icon" data-motion-item width="40" height="40" loading="lazy" decoding="async" />
+          <span class="platform-info"><span class="platform-name">{{ platform.name }}</span><span class="platform-description">{{ platform.description }}</span></span>
+          <svg class="platform-arrow" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M7 17L17 7M7 7h10v10" /></svg>
         </a>
       </div>
     </div>
@@ -29,233 +20,140 @@
 
 <script setup>
 import { useInView } from '../../composables/useInView'
+import { useSurfaceMotion } from '../../composables/useSurfaceMotion'
+import { platforms } from '../../data/site'
+import SectionBackdrop from '../common/SectionBackdrop.vue'
 
-const { elementRef, isInView } = useInView({ threshold: 0.2 })
-
-const platforms = [
-  {
-    icon: '/img/icons/netease.svg',
-    name: 'NetEase Cloud Music',
-    description: 'Official Artist Page',
-    url: 'https://music.163.com/#/artist?id=47966143',
-    color: '#E60026'
-  },
-  {
-    icon: '/img/icons/qq-music.ico',
-    name: 'QQ Music',
-    description: 'Listen to My Tracks',
-    url: 'https://y.qq.com/n/ryqq/singer/003qWlyY39YXFo',
-    color: '#31C27C'
-  },
-  {
-    icon: '/img/icons/bilibili.svg',
-    name: 'BiliBili',
-    description: 'Music Content',
-    url: 'https://m.bilibili.com/space/412877576',
-    color: '#00A1D6'
-  },
-  {
-    icon: '/img/icons/soundcloud.svg',
-    name: 'SoundCloud',
-    description: 'Releases & Remixes',
-    url: 'https://soundcloud.com/akirowww',
-    color: '#FF5500'
-  },
-  {
-    icon: '/img/icons/spotify.svg',
-    name: 'Spotify',
-    description: 'Stream & Follow',
-    url: 'https://open.spotify.com/user/317elrvvnhorz6qfhn4math5o4h4?si=027d3dda0bf54e7d',
-    color: '#1DB954'
-  },
-  {
-    icon: '/img/icons/youtube.svg',
-    name: 'YouTube',
-    description: 'Music Videos',
-    url: 'https://www.youtube.com/@AkiroMusic',
-    color: '#FF0000'
-  },
-  {
-    icon: '/img/icons/instagram.svg',
-    name: 'Instagram',
-    description: 'Behind the Scenes',
-    url: 'https://www.instagram.com/akiromusicofficial/',
-    color: '#E4405F'
-  },
-  {
-    icon: '/img/icons/github.svg',
-    name: 'GitHub',
-    description: 'Code & Projects',
-    url: 'https://github.com/AkiroMusic',
-    color: '#8B5CF6'
-  },
-  {
-    icon: '/img/icons/discord.svg',
-    name: 'Discord',
-    description: 'Connect & Chat',
-    url: 'https://discord.com/users/743371092609204294',
-    color: '#5865F2'
-  }
-]
+const { elementRef, hasEntered, isInView, isActive } = useInView({ triggerOnce: false })
+useSurfaceMotion(elementRef, isInView)
 </script>
 
 <style scoped>
 .platform-section {
-  position: relative;
-  width: 100%;
-  height: 100vh;
-  overflow: hidden;
-  display: flex;
-  align-items: center;
-  justify-content: center;
+  padding-block: var(--section-padding) var(--section-padding-bottom);
+  background: transparent;
 }
 
-.platform-bg {
-  position: absolute;
-  top: 0;
-  left: 0;
-  width: 100%;
-  height: 100%;
-  z-index: 0;
+.platform-heading .section-copy {
+  margin-top: 24px;
 }
 
-.bg-image {
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-  opacity: 0.15;
-}
-
-.platform-content {
-  position: relative;
-  z-index: 2;
-  max-width: 900px;
-  width: 100%;
-  padding: var(--spacing-xl);
-  padding-top: 70px;
-  opacity: 0;
-  transition: opacity 0.8s ease;
-}
-
-.platform-content.visible {
-  opacity: 1;
-}
-
-.section-title {
-  text-align: center;
-  color: var(--color-accent);
-  margin-bottom: var(--spacing-2xl);
-  font-size: 2rem;
-}
-
-/* ── Grid layout ── */
 .platform-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
-  gap: var(--spacing-lg);
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 16px;
+  margin-top: 44px;
 }
 
-/* ── Platform card ── */
 .platform-card {
+  position: relative;
   display: flex;
-  flex-direction: column;
   align-items: center;
-  gap: var(--spacing-sm);
-  padding: var(--spacing-xl) var(--spacing-lg);
-  text-decoration: none;
-  text-align: center;
-  transition: all 0.4s cubic-bezier(0.22, 1, 0.36, 1);
+  gap: 18px;
+  min-height: 112px;
+  min-width: 0;
+  padding: 24px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  background: var(--glass-bg);
+  transition: border-color 180ms ease, background 180ms ease, transform 180ms var(--transition-ease-out), box-shadow 180ms ease;
 }
 
-/* Animations now handled by .reveal system in animations.css */
-
+/* Carried over from the original site: each card glows in its platform color. */
 .platform-card:hover {
-  transform: translateY(-8px);
-  box-shadow: 0 0 30px color-mix(in srgb, var(--brand-color) 25%, transparent);
   border-color: color-mix(in srgb, var(--brand-color) 37%, transparent);
+  background: rgba(27, 27, 33, 0.85);
+  box-shadow: 0 0 30px color-mix(in srgb, var(--brand-color) 22%, transparent), var(--shadow-sm);
+  transform: translateY(-6px);
 }
 
 .platform-icon {
-  width: 40px;
-  height: 40px;
+  flex-shrink: 0;
+  width: 36px;
+  height: 36px;
   object-fit: contain;
-  filter: drop-shadow(0 2px 4px rgba(0, 0, 0, 0.3));
+}
+
+.platform-info {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  min-width: 0;
 }
 
 .platform-name {
-  font-family: var(--font-display);
-  font-size: var(--font-size-small);
   color: var(--color-text);
-  font-weight: var(--font-weight-medium);
-  line-height: 1.2;
+  font-size: var(--font-size-small);
+  font-weight: 500;
+  line-height: 1.5;
 }
 
-.platform-desc {
-  font-family: var(--font-body);
-  font-size: var(--font-size-xs);
+.platform-description {
   color: var(--color-text-muted);
-  line-height: 1.4;
+  font-size: var(--font-size-xs);
+  line-height: 1.5;
 }
 
-/* ── Entry animation ── */
-@keyframes cardAppear {
-  0% {
-    opacity: 0;
-    transform: translateY(20px);
-  }
-  100% {
-    opacity: 1;
-    transform: translateY(0);
-  }
+.platform-arrow {
+  margin-left: auto;
+  color: var(--color-text-muted);
+  flex-shrink: 0;
+  transition: color 180ms ease, transform 180ms ease;
 }
 
-@media (max-width: 768px) {
-  .section-title {
-    font-size: 1.6rem;
-    margin-bottom: var(--spacing-xl);
-  }
+.platform-card:hover .platform-arrow {
+  color: var(--color-accent);
+  transform: translate(2px, -2px);
+}
 
+@media (max-width: 1024px) {
   .platform-grid {
-    grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
-    gap: var(--spacing-md);
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
+}
 
+@media (max-width: 600px) {
+  .platform-grid {
+    gap: 12px;
+    margin-top: 32px;
+  }
   .platform-card {
-    padding: var(--spacing-lg) var(--spacing-md);
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 18px;
+    padding: 20px 16px;
   }
-
+  .platform-arrow {
+    position: absolute;
+    top: 20px;
+    right: 16px;
+  }
   .platform-icon {
     width: 32px;
     height: 32px;
   }
 }
 
-@media (max-width: 480px) {
-  .section-title {
-    font-size: 1.3rem;
-    margin-bottom: var(--spacing-lg);
-  }
-
+@media (max-width: 360px) {
   .platform-grid {
-    grid-template-columns: repeat(2, 1fr);
-    gap: var(--spacing-sm);
+    grid-template-columns: 1fr;
   }
-
   .platform-card {
-    padding: var(--spacing-md);
+    flex-direction: row;
+    align-items: center;
+    padding: 20px;
   }
-
-  .platform-icon {
-    width: 28px;
-    height: 28px;
+  .platform-info {
+    padding-right: 20px;
   }
-
-  .platform-name {
-    font-size: var(--font-size-xs);
+  .platform-arrow {
+    top: calc(50% - 9px);
   }
+}
 
-  .platform-desc {
-    display: none;
+@media (hover: none) {
+  .platform-card:hover {
+    transform: none;
   }
 }
 </style>

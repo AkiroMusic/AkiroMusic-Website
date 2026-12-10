@@ -1,193 +1,145 @@
 <template>
-  <div v-if="audio.duration.value > 0" class="mini-player" :class="{ visible: mounted }">
-    <!-- Album cover thumbnail -->
-    <div class="mini-player__cover">
-      <img
-        v-if="currentCover"
-        :src="currentCover"
-        :alt="currentTitle"
-        class="mini-player__cover-img"
-      />
-      <div v-else class="mini-player__cover-placeholder">
-        <svg width="20" height="20" viewBox="0 0 24 24" fill="none">
-          <path d="M9 18V5l12-2v13" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
-          <circle cx="6" cy="18" r="3" stroke="currentColor" stroke-width="2"/>
-          <circle cx="18" cy="16" r="3" stroke="currentColor" stroke-width="2"/>
-        </svg>
-      </div>
+  <section
+    v-if="isVisible"
+    ref="playerRef"
+    class="mini-player"
+    aria-label="Music player"
+    :aria-busy="audio.isLoading.value"
+    @keydown.stop
+    @keyup.stop
+  >
+    <div class="mini-player__cover" aria-hidden="true">
+      <img v-if="currentCover" :src="currentCover" alt="" width="44" height="44" decoding="async" />
+      <svg v-else width="20" height="20" viewBox="0 0 24 24" fill="none">
+        <path d="M9 18V5l12-2v13" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
+        <circle cx="6" cy="18" r="3" stroke="currentColor" stroke-width="2" />
+        <circle cx="18" cy="16" r="3" stroke="currentColor" stroke-width="2" />
+      </svg>
     </div>
 
-    <!-- Track info -->
     <div class="mini-player__info">
-      <span class="mini-player__title">{{ currentTitle }}</span>
-      <span class="mini-player__artist">{{ currentArtist }}</span>
+      <span class="mini-player__title" :title="currentTitle">{{ currentTitle }}</span>
+      <span class="mini-player__artist" :title="currentArtist">{{ currentArtist }}</span>
     </div>
 
-    <!-- Playback controls -->
     <div class="mini-player__controls">
-      <button class="mini-player__btn mini-player__btn--skip" @click="prevTrack" aria-label="Previous track">
-        <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor">
-          <path d="M6 6h2v12H6V6zm3.5 6l8.5 6V6l-8.5 6z"/>
+      <button type="button" class="mini-player__btn" @click="prevTrack" aria-label="Previous track">
+        <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="currentColor">
+          <path d="M6 6h2v12H6V6zm3.5 6l8.5 6V6l-8.5 6z" />
         </svg>
       </button>
-      <button class="mini-player__btn mini-player__btn--play" @click="handleToggle" aria-label="Play/Pause">
-        <svg v-if="audio.isPlaying.value" width="18" height="18" viewBox="0 0 24 24" fill="currentColor">
-          <path d="M6 4h4v16H6V4zm8 0h4v16h-4V4z"/>
-        </svg>
-        <svg v-else width="18" height="18" viewBox="0 0 24 24" fill="currentColor">
-          <path d="M8 5v14l11-7L8 5z"/>
-        </svg>
-      </button>
-      <button class="mini-player__btn mini-player__btn--skip" @click="nextTrack" aria-label="Next track">
-        <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor">
-          <path d="M6 18l8.5-6L6 6v12zm10-12v12h2V6h-2z"/>
-        </svg>
-      </button>
-    </div>
-
-    <!-- Progress bar -->
-    <div class="mini-player__progress-wrap">
-      <span class="mini-player__time">{{ formatTime(audio.currentTime.value) }}</span>
-      <div
-        class="mini-player__progress"
-        ref="progressRef"
-        @mousedown="onProgressMouseDown"
-        @touchstart.prevent="onProgressTouchStart"
+      <button
+        type="button"
+        class="mini-player__btn mini-player__btn--play"
+        :disabled="audio.isLoading.value && !audio.isPlaying.value"
+        :aria-label="`${audio.isPlaying.value ? 'Pause' : 'Play'} ${currentTitle}`"
+        @click="handleToggle"
       >
-        <div class="mini-player__progress-track">
-          <div
-            class="mini-player__progress-fill"
-            :style="{ width: progressPercent + '%' }"
-          ></div>
-          <div
-            class="mini-player__progress-thumb"
-            :style="{ left: progressPercent + '%' }"
-          ></div>
-        </div>
-      </div>
-      <span class="mini-player__time">{{ formatTime(audio.duration.value) }}</span>
+        <svg v-if="audio.isPlaying.value" aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="currentColor">
+          <path d="M6 4h4v16H6V4zm8 0h4v16h-4V4z" />
+        </svg>
+        <svg v-else aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="currentColor">
+          <path d="M8 5v14l11-7L8 5z" />
+        </svg>
+      </button>
+      <button type="button" class="mini-player__btn" @click="nextTrack" aria-label="Next track">
+        <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="currentColor">
+          <path d="M6 18l8.5-6L6 6v12zm10-12v12h2V6h-2z" />
+        </svg>
+      </button>
     </div>
 
-    <!-- Volume (desktop only) -->
+    <div class="mini-player__progress-wrap">
+      <span class="mini-player__time" aria-hidden="true">{{ formatTime(audio.currentTime.value) }}</span>
+      <input
+        type="range"
+        class="mini-player__range mini-player__seek"
+        min="0"
+        :max="audio.duration.value || 0"
+        step="0.1"
+        :value="seekPosition"
+        :disabled="!canSeek"
+        :aria-label="`Seek in ${currentTitle}`"
+        :aria-valuetext="`${formatTime(audio.currentTime.value)} of ${formatTime(audio.duration.value)}`"
+        @input="onSeekInput"
+      />
+      <span class="mini-player__time" aria-hidden="true">{{ formatTime(audio.duration.value) }}</span>
+    </div>
+
     <div class="mini-player__volume">
-      <button class="mini-player__btn mini-player__btn--volume" @click="toggleMute" aria-label="Volume">
-        <svg v-if="audio.volume.value > 0" width="16" height="16" viewBox="0 0 24 24" fill="currentColor">
-          <path d="M3 9v6h4l5 5V4L7 9H3zm13.5 3c0-1.77-1.02-3.29-2.5-4.03v8.05c1.48-.73 2.5-2.25 2.5-4.02zM14 3.23v2.06c2.89.86 5 3.54 5 6.71s-2.11 5.85-5 6.71v2.06c4.01-.91 7-4.49 7-8.77s-2.99-7.86-7-8.77z"/>
+      <button
+        type="button"
+        class="mini-player__btn mini-player__btn--volume"
+        :aria-label="audio.volume.value > 0 ? 'Mute' : 'Unmute'"
+        @click="toggleMute"
+      >
+        <svg v-if="audio.volume.value > 0" aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="currentColor">
+          <path d="M3 9v6h4l5 5V4L7 9H3zm13.5 3c0-1.77-1.02-3.29-2.5-4.03v8.05c1.48-.73 2.5-2.25 2.5-4.02zM14 3.23v2.06c2.89.86 5 3.54 5 6.71s-2.11 5.85-5 6.71v2.06c4.01-.91 7-4.49 7-8.77s-2.99-7.86-7-8.77z" />
         </svg>
-        <svg v-else width="16" height="16" viewBox="0 0 24 24" fill="currentColor">
-          <path d="M16.5 12c0-1.77-1.02-3.29-2.5-4.03v2.21l2.45 2.45c.03-.2.05-.41.05-.63zm2.5 0c0 .94-.2 1.82-.54 2.64l1.51 1.51C20.63 14.91 21 13.5 21 12c0-4.28-2.99-7.86-7-8.77v2.06c2.89.86 5 3.54 5 6.71zM4.27 3L3 4.27 7.73 9H3v6h4l5 5v-6.73l4.25 4.25c-.67.52-1.42.93-2.25 1.18v2.06c1.38-.31 2.63-.95 3.69-1.81L19.73 21 21 19.73l-9-9L4.27 3zM12 4L9.91 6.09 12 8.18V4z"/>
+        <svg v-else aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="currentColor">
+          <path d="M3 9v6h4l5 5V4L7 9H3zm12.7-.7L14.3 9.7l2.3 2.3-2.3 2.3 1.4 1.4 2.3-2.3 2.3 2.3 1.4-1.4-2.3-2.3 2.3-2.3-1.4-1.4-2.3 2.3-2.3-2.3z" />
         </svg>
       </button>
       <input
         type="range"
-        class="mini-player__volume-slider"
+        class="mini-player__range mini-player__volume-slider"
         min="0"
         max="1"
         step="0.01"
         :value="audio.volume.value"
-        @input="onVolumeInput"
         aria-label="Volume"
+        :aria-valuetext="`${Math.round(audio.volume.value * 100)} percent`"
+        @input="onVolumeInput"
       />
     </div>
 
-    <!-- Music visualizer (desktop only) -->
-    <div class="mini-player__visualizer">
+    <div class="mini-player__visualizer" aria-hidden="true">
       <MusicVisualizer
         type="circle"
         :audio-data="audio.audioData.value"
-        color="#FFB800"
-        secondary-color="#a855f7"
-        :height="40"
+        :is-playing="audio.isPlaying.value && !audio.isLoading.value"
+        color="#d8b36a"
+        secondary-color="#b99250"
+        :height="44"
         :bar-count="16"
         :sensitivity="1.2"
       />
     </div>
-  </div>
+  </section>
 </template>
 
 <script setup>
 import { ref, computed, onMounted, onUnmounted, inject, watch } from 'vue'
 import MusicVisualizer from './MusicVisualizer.vue'
 
-const audio = inject('audio')
-
-const mounted = ref(false)
-const progressRef = ref(null)
-const isDragging = ref(false)
+const audio = inject('audio', null)
+const playerRef = ref(null)
 const previousVolume = ref(0.8)
+const isVisible = computed(() => !!audio?.currentTrackUrl.value)
+const currentTitle = computed(() => audio?.currentTrack.value?.title || (audio?.isLoading.value ? 'Loading track' : 'Track preview'))
+const currentArtist = computed(() => audio?.currentTrack.value?.artist || 'AkiroMusic')
+const currentCover = computed(() => audio?.currentTrack.value?.cover || '')
+const canSeek = computed(() => Number.isFinite(audio?.duration.value) && audio.duration.value > 0)
+const seekPosition = computed(() => canSeek.value ? Math.max(0, Math.min(audio.currentTime.value, audio.duration.value)) : 0)
+const baseTitle = document.title
+let resizeObserver = null
+let mounted = false
 
-// Track info display
-const currentTitle = ref('')
-const currentArtist = ref('')
-const currentCover = ref('')
-
-// Listen for custom track-info events on the audio object
-// AlbumSection will set these when loading a track
-if (audio && audio._trackInfo) {
-  currentTitle.value = audio._trackInfo.title || ''
-  currentArtist.value = audio._trackInfo.artist || ''
-  currentCover.value = audio._trackInfo.cover || ''
-}
-
-// Expose a method to set track info from outside
-function setTrackInfo(info) {
-  if (info.title !== undefined) currentTitle.value = info.title
-  if (info.artist !== undefined) currentArtist.value = info.artist
-  if (info.cover !== undefined) currentCover.value = info.cover
-}
-
-// Expose on the audio object so AlbumSection can call it
-if (audio) {
-  audio._setTrackInfo = setTrackInfo
-}
-
-// ── Dynamic tab title ──
-const BASE_TITLE = 'AkiroMusic - Music Producer'
-
-watch(
-  () => audio.isPlaying.value,
-  (playing) => {
-    if (playing && currentTitle.value) {
-      document.title = `\u25B6 ${currentTitle.value} - AkiroMusic`
-    } else {
-      document.title = BASE_TITLE
-    }
-  }
-)
-
-watch(currentTitle, (title) => {
-  if (audio.isPlaying.value && title) {
-    document.title = `\u25B6 ${title} - AkiroMusic`
-  } else if (!audio.isPlaying.value) {
-    document.title = BASE_TITLE
-  }
-})
-
-onUnmounted(() => {
-  document.title = BASE_TITLE
-})
-
-const progressPercent = computed(() => {
-  const dur = audio.duration.value
-  if (!dur) return 0
-  return (audio.currentTime.value / dur) * 100
+watch([() => audio?.isPlaying.value, currentTitle], ([playing, title]) => {
+  document.title = playing ? `${title} - AkiroMusic` : baseTitle
 })
 
 function formatTime(seconds) {
-  if (!seconds || !isFinite(seconds)) return '0:00'
-  const mins = Math.floor(seconds / 60)
-  const secs = Math.floor(seconds % 60)
-  return `${mins}:${secs.toString().padStart(2, '0')}`
+  if (!Number.isFinite(seconds) || seconds < 0) return '0:00'
+  const total = Math.floor(seconds)
+  return `${Math.floor(total / 60)}:${String(total % 60).padStart(2, '0')}`
 }
 
-async function handleToggle() {
-  if (!audio) return
-  audio.initAudio()
-  await audio.toggle()
+function handleToggle() {
+  audio?.toggle()
 }
 
 function prevTrack() {
-  // Emit custom event for parent handling
   window.dispatchEvent(new CustomEvent('audio-prev'))
 }
 
@@ -195,45 +147,12 @@ function nextTrack() {
   window.dispatchEvent(new CustomEvent('audio-next'))
 }
 
-// Progress bar seeking
-function seekFromEvent(clientX) {
-  const bar = progressRef.value
-  if (!bar) return
-  const rect = bar.getBoundingClientRect()
-  const ratio = Math.max(0, Math.min(1, (clientX - rect.left) / rect.width))
-  audio.seek(ratio * audio.duration.value)
+function onSeekInput(event) {
+  audio.seek(Number(event.target.value))
 }
 
-function onProgressMouseDown(e) {
-  isDragging.value = true
-  seekFromEvent(e.clientX)
-  const onMove = (ev) => seekFromEvent(ev.clientX)
-  const onUp = () => {
-    isDragging.value = false
-    document.removeEventListener('mousemove', onMove)
-    document.removeEventListener('mouseup', onUp)
-  }
-  document.addEventListener('mousemove', onMove)
-  document.addEventListener('mouseup', onUp)
-}
-
-function onProgressTouchStart(e) {
-  isDragging.value = true
-  const touch = e.touches[0]
-  seekFromEvent(touch.clientX)
-  const onMove = (ev) => seekFromEvent(ev.touches[0].clientX)
-  const onEnd = () => {
-    isDragging.value = false
-    document.removeEventListener('touchmove', onMove)
-    document.removeEventListener('touchend', onEnd)
-  }
-  document.addEventListener('touchmove', onMove)
-  document.addEventListener('touchend', onEnd)
-}
-
-// Volume
-function onVolumeInput(e) {
-  audio.volume.value = parseFloat(e.target.value)
+function onVolumeInput(event) {
+  audio.volume.value = Number(event.target.value)
 }
 
 function toggleMute() {
@@ -241,279 +160,252 @@ function toggleMute() {
     previousVolume.value = audio.volume.value
     audio.volume.value = 0
   } else {
-    audio.volume.value = previousVolume.value
+    audio.volume.value = previousVolume.value || 0.8
   }
 }
 
+function updatePlayerHeight() {
+  if (!mounted) return
+  const height = playerRef.value?.getBoundingClientRect().height || 0
+  document.documentElement.style.setProperty('--player-height', `${Math.ceil(height)}px`)
+}
+
+watch(playerRef, (element, previous) => {
+  if (previous) resizeObserver?.unobserve(previous)
+  if (element) resizeObserver?.observe(element)
+  updatePlayerHeight()
+}, { flush: 'post' })
+
 onMounted(() => {
-  // Trigger slide-up animation
-  requestAnimationFrame(() => {
-    mounted.value = true
-  })
+  mounted = true
+  if (typeof ResizeObserver !== 'undefined') {
+    resizeObserver = new ResizeObserver(updatePlayerHeight)
+    if (playerRef.value) resizeObserver.observe(playerRef.value)
+  }
+  window.addEventListener('resize', updatePlayerHeight)
+  window.addEventListener('orientationchange', updatePlayerHeight)
+  window.visualViewport?.addEventListener('resize', updatePlayerHeight)
+  document.addEventListener('visibilitychange', updatePlayerHeight)
+  updatePlayerHeight()
+})
+
+onUnmounted(() => {
+  mounted = false
+  resizeObserver?.disconnect()
+  window.removeEventListener('resize', updatePlayerHeight)
+  window.removeEventListener('orientationchange', updatePlayerHeight)
+  window.visualViewport?.removeEventListener('resize', updatePlayerHeight)
+  document.removeEventListener('visibilitychange', updatePlayerHeight)
+  document.documentElement.style.setProperty('--player-height', '0px')
+  document.title = baseTitle
 })
 </script>
 
 <style scoped>
 .mini-player {
   position: fixed;
-  bottom: 0;
-  left: 0;
-  right: 0;
+  inset: auto 0 0;
   z-index: 150;
-  display: flex;
+  box-sizing: border-box;
+  display: grid;
+  grid-template-columns: 44px minmax(100px, 180px) auto minmax(120px, 1fr) 128px 44px;
   align-items: center;
-  gap: var(--spacing-md);
-  padding: var(--spacing-sm) var(--spacing-lg);
-  background: rgba(10, 10, 10, 0.85);
-  backdrop-filter: blur(20px);
-  -webkit-backdrop-filter: blur(20px);
-  border-top: 1px solid var(--glass-border);
-  transform: translateY(100%);
-  transition: transform 0.5s cubic-bezier(0.22, 1, 0.36, 1);
+  gap: 16px;
+  padding: 10px max(24px, env(safe-area-inset-right, 0px)) calc(10px + env(safe-area-inset-bottom, 0px)) max(24px, env(safe-area-inset-left, 0px));
+  border-top: 1px solid var(--color-border, rgba(216, 179, 106, 0.2));
+  background: rgba(14, 12, 16, 0.85);
+  -webkit-backdrop-filter: blur(16px);
+  backdrop-filter: blur(16px);
+  color: var(--color-text);
+  font-family: var(--font-body);
+  color-scheme: dark;
+  box-shadow: 0 -8px 30px rgba(0, 0, 0, 0.2);
 }
 
-.mini-player.visible {
-  transform: translateY(0);
-}
-
-/* Cover thumbnail */
 .mini-player__cover {
-  flex-shrink: 0;
-  width: 40px;
-  height: 40px;
-  border-radius: var(--radius-sm);
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
   overflow: hidden;
-  background: rgba(255, 255, 255, 0.05);
+  border-radius: 6px;
+  background: var(--color-surface, #211d17);
+  color: var(--color-accent);
 }
 
-.mini-player__cover-img {
+.mini-player__cover img {
+  display: block;
   width: 100%;
   height: 100%;
   object-fit: cover;
 }
 
-.mini-player__cover-placeholder {
-  width: 100%;
-  height: 100%;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  color: var(--color-text-muted);
-}
-
-/* Track info */
 .mini-player__info {
   display: flex;
   flex-direction: column;
-  gap: 2px;
+  gap: 3px;
   min-width: 0;
-  max-width: 160px;
+}
+
+.mini-player__title,
+.mini-player__artist {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  line-height: 1.4;
 }
 
 .mini-player__title {
-  color: var(--color-text);
-  font-size: var(--font-size-small);
-  font-weight: 500;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
+  font-size: 13px;
+  font-weight: 600;
 }
 
 .mini-player__artist {
-  color: var(--color-text-muted);
-  font-size: var(--font-size-small);
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
+  color: var(--color-text-secondary, #c4bbaa);
+  font-size: 12px;
 }
 
-/* Playback controls */
-.mini-player__controls {
+.mini-player__controls,
+.mini-player__progress-wrap,
+.mini-player__volume {
   display: flex;
   align-items: center;
-  gap: var(--spacing-sm);
-}
-
-.mini-player__btn {
-  background: none;
-  border: none;
-  color: var(--color-text);
-  cursor: pointer;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  padding: 6px;
-  border-radius: 50%;
-  transition: color 0.2s, background 0.2s, transform 0.15s;
-}
-
-.mini-player__btn:hover {
-  color: var(--color-accent);
-  background: rgba(255, 255, 255, 0.08);
-}
-
-.mini-player__btn:active {
-  transform: scale(0.92);
-}
-
-.mini-player__btn--play {
-  width: 36px;
-  height: 36px;
-  background: var(--color-accent);
-  color: #000;
-  border-radius: 50%;
-}
-
-.mini-player__btn--play:hover {
-  background: var(--color-accent);
-  color: #000;
-  transform: scale(1.08);
-}
-
-.mini-player__btn--play:active {
-  transform: scale(0.95);
-}
-
-/* Progress bar */
-.mini-player__progress-wrap {
-  display: flex;
-  align-items: center;
-  gap: var(--spacing-sm);
-  flex: 1;
   min-width: 0;
 }
 
+.mini-player__btn {
+  display: grid;
+  place-items: center;
+  flex: 0 0 44px;
+  width: 44px;
+  height: 44px;
+  min-width: 44px;
+  min-height: 44px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+  touch-action: manipulation;
+  transition: color 150ms, background-color 150ms;
+}
+
+.mini-player__btn:hover:not(:disabled) {
+  background: rgba(216, 179, 106, 0.1);
+  color: var(--color-accent);
+}
+
+.mini-player__btn--play,
+.mini-player__btn--play:hover:not(:disabled) {
+  background: var(--color-accent);
+  color: var(--color-bg);
+}
+
+.mini-player__btn:disabled {
+  opacity: 0.55;
+  cursor: wait;
+}
+
+.mini-player__btn:focus-visible,
+.mini-player__range:focus-visible {
+  outline: 2px solid var(--color-accent);
+  outline-offset: 2px;
+}
+
+.mini-player__progress-wrap {
+  gap: 8px;
+}
+
 .mini-player__time {
-  color: var(--color-text-muted);
-  font-size: 11px;
+  color: var(--color-text-secondary, #c4bbaa);
+  font-size: 12px;
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
 }
 
-.mini-player__progress {
-  position: relative;
-  flex: 1;
-  height: 20px;
-  display: flex;
-  align-items: center;
+.mini-player__range {
+  flex: 1 1 0;
+  width: 100%;
+  min-width: 44px;
+  height: 44px;
+  margin: 0;
+  padding: 0;
+  accent-color: var(--color-accent);
+  background: transparent;
   cursor: pointer;
 }
 
-.mini-player__progress-track {
-  width: 100%;
-  height: 3px;
-  background: rgba(255, 255, 255, 0.12);
-  border-radius: 2px;
-  position: relative;
-  overflow: visible;
+.mini-player__range:disabled {
+  cursor: default;
 }
 
-.mini-player__progress-fill {
-  height: 100%;
-  background: var(--color-accent);
-  border-radius: 2px;
-  transition: width 0.1s linear;
-}
-
-.mini-player__progress-thumb {
-  position: absolute;
-  top: 50%;
-  width: 10px;
-  height: 10px;
-  border-radius: 50%;
-  background: var(--color-accent);
-  transform: translate(-50%, -50%) scale(0);
-  transition: transform 0.15s ease;
-}
-
-.mini-player__progress:hover .mini-player__progress-thumb {
-  transform: translate(-50%, -50%) scale(1);
-}
-
-.mini-player__progress:hover .mini-player__progress-track {
-  height: 5px;
-}
-
-/* Volume */
 .mini-player__volume {
-  display: flex;
-  align-items: center;
-  gap: 6px;
+  gap: 4px;
 }
 
 .mini-player__btn--volume {
-  color: var(--color-text-muted);
+  color: var(--color-text-secondary, #c4bbaa);
 }
 
-.mini-player__volume-slider {
-  -webkit-appearance: none;
-  appearance: none;
-  width: 80px;
-  height: 3px;
-  background: rgba(255, 255, 255, 0.12);
-  border-radius: 2px;
-  outline: none;
-  cursor: pointer;
-}
-
-.mini-player__volume-slider::-webkit-slider-thumb {
-  -webkit-appearance: none;
-  appearance: none;
-  width: 12px;
-  height: 12px;
-  border-radius: 50%;
-  background: var(--color-accent);
-  cursor: pointer;
-  transition: transform 0.15s;
-}
-
-.mini-player__volume-slider::-webkit-slider-thumb:hover {
-  transform: scale(1.2);
-}
-
-.mini-player__volume-slider::-moz-range-thumb {
-  width: 12px;
-  height: 12px;
-  border: none;
-  border-radius: 50%;
-  background: var(--color-accent);
-  cursor: pointer;
-}
-
-/* Visualizer */
 .mini-player__visualizer {
   position: relative;
-  width: 40px;
-  height: 40px;
-  flex-shrink: 0;
+  width: 44px;
+  height: 44px;
 }
 
-.mini-player__visualizer :deep(.music-visualizer) {
-  width: 40px;
-  height: 40px;
-}
-
-/* Mobile */
-@media (max-width: 768px) {
+@media (max-width: 960px) {
   .mini-player {
-    gap: var(--spacing-sm);
-    padding: var(--spacing-xs) var(--spacing-md);
-  }
-
-  .mini-player__volume {
-    display: none;
+    grid-template-columns: 44px minmax(80px, 160px) auto minmax(110px, 1fr) 128px;
+    gap: 12px;
+    padding-right: max(16px, env(safe-area-inset-right, 0px));
+    padding-left: max(16px, env(safe-area-inset-left, 0px));
   }
 
   .mini-player__visualizer {
     display: none;
   }
+}
 
-  .mini-player__info {
-    max-width: 100px;
+@media (max-width: 700px) {
+  .mini-player {
+    grid-template-columns: 44px minmax(0, 1fr) 132px;
+    gap: 2px 8px;
+    padding: 8px max(12px, env(safe-area-inset-right, 0px)) calc(8px + env(safe-area-inset-bottom, 0px)) max(12px, env(safe-area-inset-left, 0px));
   }
 
   .mini-player__progress-wrap {
-    display: none;
+    grid-column: 1 / 3;
+    grid-row: 2;
+    gap: 4px;
+  }
+
+  .mini-player__time {
+    font-size: 12px;
+  }
+
+  .mini-player__volume {
+    grid-column: 3;
+    grid-row: 2;
+  }
+}
+
+@media (max-height: 450px) and (orientation: landscape) {
+  .mini-player {
+    padding-top: 4px;
+    padding-bottom: calc(4px + env(safe-area-inset-bottom, 0px));
+    row-gap: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .mini-player {
+    animation: none;
+  }
+
+  .mini-player__btn {
+    transition: none;
   }
 }
 </style>

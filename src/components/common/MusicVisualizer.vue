@@ -2,12 +2,13 @@
   <canvas
     ref="canvasRef"
     class="music-visualizer"
+    aria-hidden="true"
     :style="{ height: height + 'px' }"
   />
 </template>
 
 <script setup>
-import { ref, onMounted, onUnmounted } from 'vue'
+import { ref, computed, inject, watch, onMounted, onUnmounted } from 'vue'
 
 const props = defineProps({
   type: {
@@ -19,13 +20,21 @@ const props = defineProps({
     type: Uint8Array,
     default: () => new Uint8Array(128)
   },
+  isPlaying: {
+    type: Boolean,
+    default: undefined
+  },
+  active: {
+    type: Boolean,
+    default: true
+  },
   color: {
     type: String,
-    default: '#FFB800'
+    default: '#d8b36a'
   },
   secondaryColor: {
     type: String,
-    default: '#a855f7'
+    default: '#b99250'
   },
   height: {
     type: Number,
@@ -41,31 +50,32 @@ const props = defineProps({
   }
 })
 
-// ── Refs ──────────────────────────────────────────────────────────────────────
 const canvasRef = ref(null)
+const audio = inject('audio', null)
+const playing = computed(() => props.isPlaying ?? (!!audio?.isPlaying.value && !audio?.isLoading?.value))
+const primaryRgb = computed(() => hexToRgb(props.color))
+const secondaryRgb = computed(() => hexToRgb(props.secondaryColor))
 
-// ── Internal state ────────────────────────────────────────────────────────────
 let animationId = null
-let smoothedHeights = []     // Float32Array of normalized (0–1) smoothed values
-let observer = null          // IntersectionObserver for visibility
-let resizeObserver = null    // ResizeObserver for parent width changes
-let isVisible = false        // Whether canvas is in viewport
-let time = 0                 // Accumulated time for idle animation
+let smoothedHeights = new Float32Array(0)
+let observer = null
+let resizeObserver = null
+let motionQuery = null
+let reducedMotion = false
+let mounted = false
+let isVisible = false
+let renderContext = null
 let canvasWidth = 0
 let canvasHeight = 0
+let canvasDpr = 0
 
-// ── Constants ─────────────────────────────────────────────────────────────────
 const SMOOTHING = 0.15
-const IDLE_AMPLITUDE = 0.2
 
-// ── Color helpers ─────────────────────────────────────────────────────────────
 function hexToRgb(hex) {
-  const h = hex.replace('#', '')
-  return [
-    parseInt(h.slice(0, 2), 16),
-    parseInt(h.slice(2, 4), 16),
-    parseInt(h.slice(4, 6), 16)
-  ]
+  let value = hex.replace('#', '')
+  if (/^[\da-f]{3}$/i.test(value)) value = [...value].map((digit) => digit + digit).join('')
+  if (!/^[\da-f]{6}$/i.test(value)) value = 'd8b36a'
+  return [0, 2, 4].map((offset) => parseInt(value.slice(offset, offset + 2), 16))
 }
 
 function lerpColor(t, rgbA, rgbB) {
@@ -75,29 +85,9 @@ function lerpColor(t, rgbA, rgbB) {
   return `rgb(${r},${g},${b})`
 }
 
-// ── Data helpers ──────────────────────────────────────────────────────────────
 function getEffectiveCount() {
-  const len = props.audioData.length
-  if (props.type === 'circle') {
-    return Math.min(props.barCount, len)
-  }
-  return Math.min(props.barCount, len)
-}
-
-function downSample(data, count) {
-  const result = new Float32Array(count)
-  if (count === 0) return result
-  const step = data.length / count
-  for (let i = 0; i < count; i++) {
-    result[i] = data[Math.floor(i * step)] || 0
-  }
-  return result
-}
-
-function sumData(data) {
-  let s = 0
-  for (let i = 0; i < data.length; i++) s += data[i]
-  return s
+  const requested = Number.isFinite(props.barCount) ? Math.max(0, Math.floor(props.barCount)) : 0
+  return Math.min(requested, props.audioData.length)
 }
 
 // ── Smoothing buffer management ──────────────────────────────────────────────
@@ -107,27 +97,19 @@ function ensureSmoothingBuffer(count) {
   }
 }
 
-// ── Canvas sizing (respects DPR) ──────────────────────────────────────────────
 function resizeCanvas() {
   const canvas = canvasRef.value
-  if (!canvas) return
-
-  const parent = canvas.parentElement
-  if (!parent) return
-
-  const dpr = window.devicePixelRatio || 1
-  const w = parent.clientWidth
-  const h = props.height
-
-  if (canvasWidth !== w || canvasHeight !== h) {
-    canvasWidth = w
-    canvasHeight = h
-
-    const ctx = canvas.getContext('2d')
-    canvas.width = w * dpr
-    canvas.height = h * dpr
-    ctx.setTransform(dpr, 0, 0, dpr, 0, 0)
-  }
+  if (!canvas || !renderContext) return
+  const dpr = Math.min(window.devicePixelRatio || 1, 2)
+  const width = Math.max(0, Math.round(canvas.getBoundingClientRect().width))
+  const height = Number.isFinite(props.height) ? Math.max(0, props.height) : 0
+  if (canvasWidth === width && canvasHeight === height && canvasDpr === dpr) return
+  canvasWidth = width
+  canvasHeight = height
+  canvasDpr = dpr
+  canvas.width = Math.round(width * dpr)
+  canvas.height = Math.round(height * dpr)
+  renderContext.setTransform(dpr, 0, 0, dpr, 0, 0)
 }
 
 // ── Render modes ──────────────────────────────────────────────────────────────
@@ -184,7 +166,7 @@ function drawWave(ctx, primaryRgb, secondaryRgb) {
   ctx.moveTo(0, centerY)
 
   for (let i = 0; i < count; i++) {
-    const x = (i / (count - 1)) * w
+    const x = (i / Math.max(1, count - 1)) * w
     const offset = (smoothedHeights[i] - 0.5) * amplitude
     ctx.lineTo(x, centerY + offset)
   }
@@ -197,7 +179,7 @@ function drawWave(ctx, primaryRgb, secondaryRgb) {
   // Stroke on top edge
   ctx.beginPath()
   for (let i = 0; i < count; i++) {
-    const x = (i / (count - 1)) * w
+    const x = (i / Math.max(1, count - 1)) * w
     const offset = (smoothedHeights[i] - 0.5) * amplitude
     if (i === 0) {
       ctx.moveTo(x, centerY + offset)
@@ -287,138 +269,122 @@ function drawCircle(ctx, primaryRgb, secondaryRgb) {
   }
 }
 
-// ── Idle animation (ambient breathing) ────────────────────────────────────────
-function generateIdleData(count) {
-  const data = new Float32Array(count)
-  for (let i = 0; i < count; i++) {
-    // Gentle sine wave that slowly shifts phase
-    const phase = (i / count) * Math.PI * 2 + time * 1.5
-    data[i] = IDLE_AMPLITUDE * (0.5 + 0.5 * Math.sin(phase))
-  }
-  return data
+function canDraw() {
+  return mounted && renderContext && props.active && isVisible &&
+    !document.hidden && canvasWidth > 0 && canvasHeight > 0
 }
 
-// ── Main animation loop ────────────────────────────────────────────────────────
-function animate() {
-  const canvas = canvasRef.value
-  if (!canvas) {
-    animationId = null
-    return
-  }
+function shouldAnimate() {
+  return canDraw() && playing.value && !reducedMotion
+}
 
-  // Pause when off-screen or tab hidden
-  if (!isVisible || document.hidden) {
-    animationId = null
-    return
-  }
-
-  const ctx = canvas.getContext('2d')
-  if (!ctx) {
-    animationId = null
-    return
-  }
-
-  // Ensure canvas sizing is current
-  resizeCanvas()
-
-  time += 0.02
-
-  // Determine display values (normalized 0–1)
-  const rawData = props.audioData
-  const hasSignal = rawData && rawData.length > 0 && sumData(rawData) > 0
-
+function drawFrame(animated) {
+  if (!canDraw()) return
+  const ctx = renderContext
+  ctx.clearRect(0, 0, canvasWidth, canvasHeight)
   const count = getEffectiveCount()
   ensureSmoothingBuffer(count)
-
-  let displayValues
-
-  if (hasSignal) {
-    displayValues = downSample(rawData, count)
-    // Normalize to 0–1
+  if (animated) {
+    const step = props.audioData.length / count
     for (let i = 0; i < count; i++) {
-      displayValues[i] = displayValues[i] / 255
+      const target = props.audioData[Math.floor(i * step)] / 255
+      smoothedHeights[i] += (target - smoothedHeights[i]) * SMOOTHING
     }
   } else {
-    displayValues = generateIdleData(count)
+    smoothedHeights.fill(props.type === 'wave' ? 0.5 : 0)
   }
-
-  // Smooth toward targets
-  for (let i = 0; i < count; i++) {
-    smoothedHeights[i] += (displayValues[i] - smoothedHeights[i]) * SMOOTHING
-  }
-
-  // Render
-  const primaryRgb = hexToRgb(props.color)
-  const secondaryRgb = hexToRgb(props.secondaryColor)
-
   switch (props.type) {
-    case 'bars':
-      drawBars(ctx, primaryRgb, secondaryRgb)
-      break
-    case 'wave':
-      drawWave(ctx, primaryRgb, secondaryRgb)
-      break
-    case 'circle':
-      drawCircle(ctx, primaryRgb, secondaryRgb)
-      break
+    case 'bars': drawBars(ctx, primaryRgb.value, secondaryRgb.value); break
+    case 'wave': drawWave(ctx, primaryRgb.value, secondaryRgb.value); break
+    case 'circle': drawCircle(ctx, primaryRgb.value, secondaryRgb.value); break
   }
-
-  animationId = requestAnimationFrame(animate)
 }
 
-// ── Lifecycle ──────────────────────────────────────────────────────────────────
+function stopAnimation() {
+  if (animationId !== null) cancelAnimationFrame(animationId)
+  animationId = null
+}
+
+function animate() {
+  animationId = null
+  if (!shouldAnimate()) return
+  drawFrame(true)
+  syncAnimation()
+}
+
+function syncAnimation() {
+  if (!shouldAnimate()) {
+    stopAnimation()
+    drawFrame(false)
+  } else if (animationId === null) {
+    animationId = requestAnimationFrame(animate)
+  }
+}
+
+function updateViewport() {
+  if (!mounted) return
+  resizeCanvas()
+  if (!observer && canvasRef.value) {
+    const rect = canvasRef.value.getBoundingClientRect()
+    isVisible = rect.width > 0 && rect.height > 0 && rect.bottom > 0 &&
+      rect.top < window.innerHeight && rect.right > 0 && rect.left < window.innerWidth
+  }
+  syncAnimation()
+}
+
+function onMotionChange() {
+  reducedMotion = !!motionQuery?.matches
+  syncAnimation()
+}
+
+watch([
+  playing, () => props.active, () => props.height, () => props.type,
+  () => props.barCount, () => props.sensitivity, () => props.color,
+  () => props.secondaryColor, () => props.audioData
+], updateViewport, { flush: 'post' })
+
 onMounted(() => {
   const canvas = canvasRef.value
   if (!canvas) return
+  renderContext = canvas.getContext('2d')
+  if (!renderContext) return
+  mounted = true
+  motionQuery = window.matchMedia?.('(prefers-reduced-motion: reduce)') || null
+  reducedMotion = !!motionQuery?.matches
+  if (motionQuery?.addEventListener) motionQuery.addEventListener('change', onMotionChange)
+  else motionQuery?.addListener?.(onMotionChange)
 
-  // Monitor viewport visibility
-  observer = new IntersectionObserver(
-    (entries) => {
-      const entry = entries[0]
-      const nowVisible = entry.isIntersecting
-
-      if (nowVisible && !isVisible) {
-        isVisible = true
-        if (!animationId) {
-          animationId = requestAnimationFrame(animate)
-        }
-      }
-
-      isVisible = nowVisible
-    },
-    { threshold: 0.01 }
-  )
-  observer.observe(canvas)
-
-  // Monitor parent width changes
-  const parent = canvas.parentElement
-  if (parent) {
-    resizeObserver = new ResizeObserver(() => {
-      resizeCanvas()
-    })
-    resizeObserver.observe(parent)
+  if (typeof IntersectionObserver !== 'undefined') {
+    observer = new IntersectionObserver((entries) => {
+      isVisible = entries.some((entry) => entry.isIntersecting && entry.intersectionRatio > 0)
+      updateViewport()
+    }, { threshold: 0.01 })
+    observer.observe(canvas)
+  } else {
+    window.addEventListener('scroll', updateViewport, { passive: true })
   }
-
-  // Initial sizing
-  resizeCanvas()
-  isVisible = true
-  animationId = requestAnimationFrame(animate)
+  if (typeof ResizeObserver !== 'undefined') {
+    resizeObserver = new ResizeObserver(updateViewport)
+    resizeObserver.observe(canvas)
+    if (canvas.parentElement) resizeObserver.observe(canvas.parentElement)
+  }
+  window.addEventListener('resize', updateViewport)
+  document.addEventListener('visibilitychange', updateViewport)
+  updateViewport()
 })
 
 onUnmounted(() => {
-  if (animationId) {
-    cancelAnimationFrame(animationId)
-    animationId = null
-  }
-  if (observer) {
-    observer.disconnect()
-    observer = null
-  }
-  if (resizeObserver) {
-    resizeObserver.disconnect()
-    resizeObserver = null
-  }
-  smoothedHeights = []
+  mounted = false
+  stopAnimation()
+  observer?.disconnect()
+  resizeObserver?.disconnect()
+  if (motionQuery?.removeEventListener) motionQuery.removeEventListener('change', onMotionChange)
+  else motionQuery?.removeListener?.(onMotionChange)
+  window.removeEventListener('scroll', updateViewport)
+  window.removeEventListener('resize', updateViewport)
+  document.removeEventListener('visibilitychange', updateViewport)
+  renderContext = null
+  smoothedHeights = new Float32Array(0)
 })
 </script>
 
@@ -430,6 +396,5 @@ onUnmounted(() => {
   width: 100%;
   pointer-events: none;
   z-index: 1;
-  will-change: transform;
 }
 </style>

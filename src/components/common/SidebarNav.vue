@@ -1,23 +1,24 @@
 <template>
-  <aside class="sidebar-nav">
-    <nav class="sidebar-links" aria-label="Section navigation">
-      <button
-        v-for="(section, index) in sections"
-        :key="section.id"
-        :class="['sidebar-dot', { active: activeSection === index }]"
-        :title="section.label"
-        @click="$emit('navigate', index)"
-        :aria-label="`Navigate to ${section.label}`"
-        :aria-current="activeSection === index ? 'step' : undefined"
-      >
-        <span class="dot"></span>
-        <span class="dot-label">{{ section.label }}</span>
-      </button>
-    </nav>
-  </aside>
+  <nav class="sidebar-nav" aria-label="Section progress">
+    <a
+      v-for="(section, index) in sections"
+      :key="section.id"
+      :href="`#${section.id}`"
+      class="sidebar-link"
+      :aria-current="activeSection === index ? 'location' : undefined"
+      :title="section.label"
+      @click="handleSectionLink($event, index, navigate)"
+    >
+      <span class="sidebar-dot" aria-hidden="true"></span>
+      <span class="sr-only">{{ section.label }}</span>
+    </a>
+  </nav>
 </template>
 
 <script setup>
+import { sections } from '../../data/site.js'
+import { handleSectionLink } from '../../utils/navigation.js'
+
 defineProps({
   activeSection: {
     type: Number,
@@ -25,89 +26,64 @@ defineProps({
   }
 })
 
-defineEmits(['navigate'])
-
-const sections = [
-  { id: 'home', label: 'Home' },
-  { id: 'about', label: 'About' },
-  { id: 'album', label: 'Album' },
-  { id: 'platforms', label: 'Links' },
-  { id: 'contact', label: 'Contact' }
-]
+const emit = defineEmits(['navigate'])
+const navigate = index => emit('navigate', index)
 </script>
 
 <style scoped>
 .sidebar-nav {
-  position: fixed;
-  right: 20px;
-  top: 50%;
-  transform: translateY(-50%);
-  z-index: var(--z-sidebar);
+  display: none;
 }
 
-.sidebar-links {
-  display: flex;
-  flex-direction: column;
-  gap: 14px;
+.sidebar-link {
+  display: grid;
+  place-items: center;
+  min-inline-size: 44px;
+  min-block-size: 44px;
+  padding: 0;
+  border-radius: 50%;
+  text-decoration: none;
 }
 
 .sidebar-dot {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  background: none;
-  border: none;
-  padding: 2px;
-  flex-direction: row-reverse;
-  cursor: url('/fonts/cursors/pointer.cur'), pointer;
-  font-family: var(--font-body);
+  inline-size: 6px;
+  block-size: 6px;
+  border-radius: 50%;
+  background: var(--color-text-muted);
+  transition: background-color 160ms ease;
 }
 
-.dot {
-  width: 8px;
-  height: 8px;
-  border-radius: var(--radius-full);
-  background: rgba(255, 255, 255, 0.25);
-  transition: all var(--transition-normal);
-}
-
-.sidebar-dot.active .dot {
+.sidebar-link[aria-current] .sidebar-dot {
   background: var(--color-accent);
-  box-shadow: 0 0 8px rgba(255, 184, 0, 0.4);
-  transform: scale(1.2);
+  outline: 1px solid var(--color-accent);
+  outline-offset: 4px;
 }
 
-.sidebar-dot:hover .dot {
+.sidebar-link:hover .sidebar-dot {
   background: var(--color-accent);
-  transform: scale(1.3);
-  box-shadow: 0 0 10px rgba(255, 184, 0, 0.4);
 }
 
-.dot-label {
-  font-size: 0.65rem;
-  color: var(--color-text-secondary);
-  opacity: 0;
-  transform: translateX(10px);
-  transition: all var(--transition-normal);
-  white-space: nowrap;
-  text-transform: uppercase;
-  letter-spacing: var(--letter-spacing-wider);
-  font-weight: var(--font-weight-medium);
+.sidebar-link:focus-visible {
+  outline: 2px solid var(--color-accent);
+  outline-offset: 2px;
 }
 
-.sidebar-dot:hover .dot-label,
-.sidebar-dot.active .dot-label {
-  opacity: 1;
-  transform: translateX(0);
-}
-
-.sidebar-dot.active .dot-label {
-  color: var(--color-accent);
-}
-
-@media (max-width: 768px) {
+@media (min-width: 1280px) and (min-height: 560px) {
   .sidebar-nav {
-    display: none;
+    position: fixed;
+    inset-inline-end: clamp(12px, 1.25vw, 24px);
+    inset-block-start: 50%;
+    z-index: var(--z-sidebar, 100);
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    transform: translateY(-50%);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sidebar-dot {
+    transition: none;
   }
 }
 </style>

@@ -1,27 +1,70 @@
 <template>
-  <header class="header-nav" role="navigation" aria-label="Site header">
-    <div class="header-content">
-      <div class="logo" @click="scrollToHome" role="button" tabindex="0" @keydown.enter="scrollToHome" aria-label="Go to home">
-        <img src="/img/icon/Akiro.jpg" alt="AkiroMusic" class="logo-img" />
+  <header ref="headerElement" class="header-nav">
+    <div class="header-content section-shell">
+      <a class="logo" href="#home" @click="closeMenu">
+        <img
+          src="/img/optimized/akiro-160.webp"
+          alt=""
+          width="36"
+          height="36"
+          class="logo-img"
+          decoding="async"
+        />
         <span class="logo-text">AkiroMusic</span>
-      </div>
-      <nav class="nav-links" aria-label="Main navigation">
-        <button
-          v-for="(item, index) in navItems"
-          :key="item.label"
-          class="nav-link"
-          :class="{ active: activeSection === index }"
-          @click="emit('navigate', index)"
-          :aria-current="activeSection === index ? 'page' : undefined"
+      </a>
+
+      <button
+        ref="menuTrigger"
+        type="button"
+        class="menu-toggle icon-button"
+        :aria-expanded="menuOpen"
+        aria-controls="header-navigation"
+        :aria-label="menuOpen ? 'Close navigation menu' : 'Open navigation menu'"
+        @click="menuOpen = !menuOpen"
+      >
+        <span>{{ menuOpen ? 'Close' : 'Menu' }}</span>
+        <svg
+          width="18"
+          height="18"
+          viewBox="0 0 20 20"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="1.5"
+          stroke-linecap="round"
+          aria-hidden="true"
+          focusable="false"
         >
-          {{ item.label }}
-        </button>
+          <path :d="menuOpen ? 'M5 5l10 10M15 5L5 15' : 'M3 6h14M3 14h14'" />
+        </svg>
+      </button>
+
+      <nav
+        id="header-navigation"
+        class="nav-links"
+        :class="{ 'is-open': menuOpen }"
+        aria-label="Main navigation"
+      >
+        <a
+          v-for="(section, index) in sections"
+          :key="section.id"
+          :href="`#${section.id}`"
+          class="nav-link"
+          :class="{ 'is-active': activeSection === index }"
+          :aria-current="activeSection === index ? 'location' : undefined"
+          @click="handleSectionLink($event, index, navigate)"
+        >
+          {{ section.label }}
+        </a>
       </nav>
     </div>
   </header>
 </template>
 
 <script setup>
+import { onBeforeUnmount, onMounted, ref, watch } from 'vue'
+import { sections } from '../../data/site.js'
+import { handleSectionLink } from '../../utils/navigation.js'
+
 const props = defineProps({
   activeSection: {
     type: Number,
@@ -30,126 +73,223 @@ const props = defineProps({
 })
 
 const emit = defineEmits(['navigate'])
+const menuOpen = ref(false)
+const menuTrigger = ref(null)
+const headerElement = ref(null)
+let desktopMedia = null
 
-const navItems = [
-  { label: 'Home', index: 0 },
-  { label: 'About', index: 1 },
-  { label: 'Albums', index: 2 },
-  { label: 'Links', index: 3 },
-  { label: 'Contact', index: 4 }
-]
-
-const scrollToHome = () => {
-  emit('navigate', 0)
+function closeMenu() {
+  menuOpen.value = false
 }
+
+function navigate(index) {
+  closeMenu()
+  emit('navigate', index)
+}
+
+function handleEscape(event) {
+  if (event.key !== 'Escape' || !menuOpen.value) return
+
+  event.preventDefault()
+  closeMenu()
+  menuTrigger.value?.focus()
+}
+
+function handleOutsidePointer(event) {
+  if (menuOpen.value && !headerElement.value?.contains(event.target)) {
+    closeMenu()
+  }
+}
+
+watch(() => props.activeSection, closeMenu)
+
+onMounted(() => {
+  desktopMedia = window.matchMedia('(min-width: 769px)')
+  desktopMedia.addEventListener('change', closeMenu)
+  document.addEventListener('keydown', handleEscape)
+  document.addEventListener('pointerdown', handleOutsidePointer)
+})
+
+onBeforeUnmount(() => {
+  desktopMedia?.removeEventListener('change', closeMenu)
+  document.removeEventListener('keydown', handleEscape)
+  document.removeEventListener('pointerdown', handleOutsidePointer)
+})
 </script>
 
 <style scoped>
 .header-nav {
   position: fixed;
-  top: 0;
-  left: 0;
-  right: 0;
-  height: 60px;
-  z-index: var(--z-header);
-  background: rgba(10, 10, 10, 0.8);
-  backdrop-filter: blur(14px);
-  -webkit-backdrop-filter: blur(14px);
-  border-bottom: 1px solid var(--glass-border);
+  inset-block-start: 0;
+  inset-inline: 0;
+  z-index: var(--z-header, 200);
+  background: rgba(12, 12, 16, 0.8);
+  -webkit-backdrop-filter: blur(var(--glass-blur));
+  backdrop-filter: blur(var(--glass-blur));
+  border-block-end: 1px solid var(--glass-border);
 }
 
 .header-content {
-  max-width: 1400px;
-  margin: 0 auto;
-  height: 100%;
-  padding: 0 var(--spacing-xl);
   display: flex;
   align-items: center;
   justify-content: space-between;
+  gap: 20px;
+  min-block-size: var(--header-height, 72px);
 }
 
 .logo {
-  display: flex;
+  display: inline-flex;
   align-items: center;
-  gap: var(--spacing-sm);
-  cursor: url('/fonts/cursors/pointer.cur'), pointer;
-  transition: transform var(--transition-fast);
-}
-
-.logo:hover {
-  transform: scale(1.05);
+  flex-shrink: 0;
+  gap: 10px;
+  min-block-size: 44px;
+  color: var(--color-text);
+  text-decoration: none;
 }
 
 .logo-img {
-  width: 36px;
-  height: 36px;
-  border-radius: var(--radius-full);
+  inline-size: 36px;
+  block-size: 36px;
   object-fit: cover;
+  border: 1px solid var(--color-border, #ffffff1a);
+  border-radius: 50%;
 }
 
 .logo-text {
   font-family: var(--font-display);
-  font-size: var(--font-size-h3);
-  font-weight: var(--font-weight-h3);
-  color: var(--color-accent);
-  letter-spacing: 1px;
+  font-size: 1.375rem;
+  font-weight: 600;
+  line-height: 1.2;
+  letter-spacing: -0.025em;
+  white-space: nowrap;
 }
 
-/* ── Desktop nav links ── */
-.nav-links {
-  display: flex;
+.menu-toggle {
+  display: inline-flex;
   align-items: center;
-  gap: var(--spacing-lg);
+  justify-content: center;
+  flex-shrink: 0;
+  gap: 8px;
+  inline-size: auto;
+  min-inline-size: 84px;
+  min-block-size: 44px;
+  padding: 10px 12px;
+  border: 1px solid var(--color-border, #ffffff1a);
+  border-radius: 4px;
+  background: transparent;
+  color: var(--color-text);
+  font-family: var(--font-body);
+  font-size: 0.8125rem;
+  line-height: 1.4;
+  cursor: pointer;
+}
+
+.nav-links {
+  position: absolute;
+  inset-block-start: 100%;
+  inset-inline: 0;
+  display: none;
+  gap: 4px;
+  max-block-size: calc(100vh - var(--header-height, 72px) - var(--player-height, 0px) - env(safe-area-inset-bottom, 0px));
+  max-block-size: calc(100dvh - var(--header-height, 72px) - var(--player-height, 0px) - env(safe-area-inset-bottom, 0px));
+  padding: 12px clamp(20px, 5vw, 80px) 20px;
+  overflow-y: auto;
+  overscroll-behavior-y: contain;
+  background: var(--color-surface, #141416);
+  border-block-end: 1px solid var(--color-border, #ffffff1a);
+  box-shadow: 0 16px 32px #00000026;
+}
+
+.nav-links.is-open {
+  display: grid;
 }
 
 .nav-link {
   position: relative;
-  background: none;
-  border: none;
-  padding: 0;
-  font-family: var(--font-body);
-  font-size: var(--font-size-small);
+  display: flex;
+  align-items: center;
+  min-inline-size: 44px;
+  min-block-size: 44px;
+  padding: 10px 12px;
+  border-radius: 4px;
   color: var(--color-text-secondary);
-  letter-spacing: var(--letter-spacing-wider);
-  text-transform: uppercase;
-  transition: color var(--transition-normal);
+  font-family: var(--font-body);
+  font-size: 0.875rem;
+  line-height: 1.5;
+  text-decoration: none;
+  transition: color 160ms ease, background-color 160ms ease;
 }
 
 .nav-link::after {
   content: '';
   position: absolute;
-  bottom: -4px;
-  left: 0;
-  width: 0;
-  height: 2px;
+  inset-inline: 8px;
+  inset-block-end: 3px;
+  block-size: 1px;
   background: var(--color-accent);
-  border-radius: 1px;
-  transition: width 0.3s cubic-bezier(0.22, 1, 0.36, 1);
+  transform: scaleX(0);
+  transform-origin: left center;
+  transition: transform 200ms var(--transition-ease-out);
 }
 
-.nav-link:hover {
-  color: var(--color-text);
+.nav-link:hover::after,
+.nav-link.is-active::after {
+  transform: scaleX(1);
 }
 
-.nav-link.active {
+.nav-link.is-active {
+  background: var(--color-bg);
   color: var(--color-accent);
 }
 
-.nav-link.active::after {
-  width: 100%;
+.logo:hover,
+.menu-toggle:hover,
+.nav-link:hover {
+  color: var(--color-accent);
 }
 
-/* ── Mobile: hide nav links ── */
-@media (max-width: 768px) {
-  .logo-text {
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-    max-width: 100px;
+.header-nav :is(a, button):focus-visible {
+  outline: 2px solid var(--color-accent);
+  outline-offset: 4px;
+}
+
+@media (min-width: 769px) {
+  .header-content {
+    gap: 24px;
+    min-block-size: var(--header-height, 80px);
   }
 
-  .nav-links {
+  .menu-toggle {
     display: none;
+  }
+
+  .nav-links,
+  .nav-links.is-open {
+    position: static;
+    display: flex;
+    align-items: center;
+    gap: clamp(4px, 1vw, 16px);
+    max-block-size: none;
+    padding: 0;
+    overflow: visible;
+    background: transparent;
+    border: 0;
+    box-shadow: none;
+  }
+
+  .nav-link {
+    justify-content: center;
+    padding-inline: 8px;
+  }
+
+  .nav-link.is-active {
+    background: transparent;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .nav-link {
+    transition: none;
   }
 }
 </style>

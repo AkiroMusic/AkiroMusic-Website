@@ -1,55 +1,49 @@
 import { ref, onMounted, onUnmounted } from 'vue'
 
 export function useInView(options = {}) {
-  const triggerOnce = options.triggerOnce ?? true
-  const onIntersect = options.onIntersect
-  const onLeave = options.onLeave
-
   const elementRef = ref(null)
   const isInView = ref(false)
+  const hasEntered = ref(false)
   const isLeaving = ref(false)
-  let observer = null
+  // Toggle state for per-visit entrances: active while any part of the section
+  // intersects the viewport, so tall sections never flicker while being read.
+  const isActive = ref(false)
+  let observer
+  let replayObserver
 
   onMounted(() => {
     if (!elementRef.value) return
 
-    observer = new IntersectionObserver(
-      (entries) => {
-        entries.forEach(entry => {
-          if (entry.isIntersecting) {
-            isInView.value = true
-            isLeaving.value = false
-            if (onIntersect) onIntersect(entry)
-            if (triggerOnce && observer && elementRef.value) {
-              observer.unobserve(elementRef.value)
-            }
-          } else {
-            isLeaving.value = true
-            if (!triggerOnce && onLeave) {
-              onLeave(entry)
-            }
-          }
-        })
-      },
-      {
-        threshold: options.threshold || 0.2,
-        rootMargin: options.rootMargin || '0px'
+    observer = new IntersectionObserver(entries => {
+      for (const entry of entries) {
+        isInView.value = entry.isIntersecting
+        isLeaving.value = !entry.isIntersecting && hasEntered.value
+
+        if (entry.isIntersecting) {
+          hasEntered.value = true
+          options.onIntersect?.(entry)
+          if (options.triggerOnce !== false) observer.unobserve(entry.target)
+        } else {
+          options.onLeave?.(entry)
+        }
       }
-    )
+    }, {
+      threshold: options.threshold ?? 0.12,
+      rootMargin: options.rootMargin ?? '0px'
+    })
 
     observer.observe(elementRef.value)
+
+    replayObserver = new IntersectionObserver(entries => {
+      for (const entry of entries) isActive.value = entry.isIntersecting
+    }, { threshold: 0 })
+    replayObserver.observe(elementRef.value)
   })
 
   onUnmounted(() => {
-    if (observer && elementRef.value) {
-      observer.unobserve(elementRef.value)
-      observer.disconnect()
-    }
+    observer?.disconnect()
+    replayObserver?.disconnect()
   })
 
-  return {
-    elementRef,
-    isInView,
-    isLeaving
-  }
+  return { elementRef, isInView, hasEntered, isLeaving, isActive }
 }

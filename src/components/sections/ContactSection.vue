@@ -1,420 +1,221 @@
 <template>
-  <section id="contact" class="contact-section" ref="elementRef">
-    <div class="contact-bg">
-      <img src="/img/background/Contact.webp" alt="" class="bg-image" loading="lazy" decoding="async" />
-    </div>
-    <div class="contact-content" :class="{ visible: isInView }">
-      <h2 class="section-title reveal reveal-up">Get in Touch</h2>
-      <div class="title-underline reveal reveal-scale reveal-delay-1"></div>
+  <section id="contact" ref="elementRef" class="contact-section" tabindex="-1" aria-labelledby="contact-title">
+    <SectionBackdrop name="contact" />
+    <div class="section-shell" :class="{ 'is-revealed': isActive }">
+      <div class="contact-intro">
+        <p class="section-kicker">04 / Contact</p>
+        <h2 id="contact-title" class="section-heading contact-title">Let's <span>connect.</span></h2>
+        <p class="section-copy contact-invitation">Music inquiries, collaborations, or a simple hello — reach out directly.</p>
+      </div>
 
-      <h3 class="connect-heading reveal reveal-up reveal-delay-1">Let's Connect</h3>
-      <p class="invitation-text reveal reveal-fade reveal-delay-2">
-        Whether it's a question, business collaboration, music production inquiry, or just want to say hi — feel free to reach out anytime.
-      </p>
-
-      <div class="contact-row">
-        <div
-          v-for="(item, index) in contacts"
-          :key="item.value"
-          class="contact-item reveal reveal-left"
-          :class="{ ['reveal-delay-' + (index + 2)]: true }"
-        >
-          <AppIcon
-            v-if="item.iconType === 'icon'"
-            :name="item.icon"
-            :size="20"
-            class="contact-icon-small"
-          />
-          <img
-            v-else
-            :src="item.icon"
-            :alt="item.type + ' icon'"
-            class="contact-icon-small img-icon"
-          />
-          <span class="contact-label">{{ item.type }}:</span>
-          <a
-            v-if="item.href"
-            :href="item.href"
-            class="contact-value-link"
-          >{{ item.value }}</a>
-          <span v-else class="contact-value-plain copyable" @click="copyToClipboard(item.value)">{{ item.value }}</span>
+      <div class="contact-details">
+        <div class="contact-group glass-panel glass-quiet reveal reveal-left reveal-delay-1">
+          <h3 class="contact-label"><AppIcon name="email" :size="22" /> Email</h3>
+          <p class="contact-hint">Choose any address below.</p>
+          <ul class="email-list">
+            <li v-for="email in emailAddresses" :key="email">
+              <a class="email-link" :href="`mailto:${email}`"><span>{{ email }}</span><AppIcon name="chevron-right" :size="18" /></a>
+            </li>
+          </ul>
+        </div>
+        <div class="contact-group glass-panel glass-quiet reveal reveal-right reveal-delay-2" :class="{ 'copy-confirmed': copiedHandle !== '' }">
+          <h3 class="contact-label"><AppIcon name="link" :size="22" data-motion-item /> Direct message</h3>
+          <p class="contact-hint">Copy a handle to start a conversation.</p>
+          <ul class="handle-list">
+            <li v-for="handle in contactHandles" :key="handle.name">
+              <button type="button" class="contact-handle" :aria-label="`Copy ${handle.name} handle: ${handle.value}`" :aria-busy="copyingHandle === handle.name" :disabled="copyingHandle !== ''" @click="copyHandle(handle)">
+                <img :src="handle.icon" alt="" width="24" height="24" class="handle-icon" loading="lazy" decoding="async" />
+                <span class="handle-info"><span class="handle-name">{{ handle.name }}</span><span class="handle-value">{{ handle.value }}</span></span>
+                <span class="copy-label" aria-hidden="true">{{ copyingHandle === handle.name ? 'Copying…' : 'Copy' }}</span>
+              </button>
+            </li>
+          </ul>
         </div>
       </div>
 
-      <!-- Toast notification -->
-      <transition name="toast">
-        <div v-if="toastVisible" class="copy-toast">
-          <svg class="toast-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="20 6 9 17 4 12"/></svg>
-          <span>{{ toastText }}</span>
+      <footer class="contact-footer reveal reveal-fade reveal-delay-3">
+        <div class="contact-socials">
+          <p class="social-label">Find me elsewhere</p>
+          <ul class="social-links">
+            <li v-for="platform in socialLinks" :key="platform.name">
+              <a :href="platform.url" class="social-link" target="_blank" rel="noopener noreferrer">{{ platform.name }}<AppIcon name="chevron-right" :size="14" /><span class="sr-only">(opens in a new tab)</span></a>
+            </li>
+          </ul>
         </div>
-      </transition>
-
-      <div class="footer-separator reveal reveal-scale reveal-delay-5"></div>
-
-      <div class="social-row reveal reveal-up reveal-delay-6">
-        <a
-          v-for="link in socialLinks"
-          :key="link.name"
-          :href="link.url"
-          class="social-link"
-          target="_blank"
-          rel="noopener noreferrer"
-        >
-          <AppIcon name="link" :size="14" class="social-icon" />
-          <span class="social-name">{{ link.name }}</span>
-        </a>
-      </div>
-
-      <p class="footer-text reveal reveal-fade reveal-delay-7">&copy; 2026 AkiroMusic. All rights reserved.</p>
+        <p class="footer-text">&copy; {{ currentYear }} AkiroMusic. All rights reserved.</p>
+      </footer>
     </div>
+    <div class="copy-status" role="status" aria-live="polite" aria-atomic="true"><p v-if="toastText" class="copy-toast">{{ toastText }}</p></div>
   </section>
 </template>
 
 <script setup>
-import { ref } from 'vue'
-import { useInView } from '../../composables/useInView'
+import { onBeforeUnmount, ref } from 'vue'
+import { contactHandles, emailAddresses, platforms } from '../../data/site.js'
 import AppIcon from '../common/AppIcon.vue'
+import SectionBackdrop from '../common/SectionBackdrop.vue'
+import { useInView } from '../../composables/useInView'
+import { useSurfaceMotion } from '../../composables/useSurfaceMotion'
 
-const { elementRef, isInView } = useInView({ threshold: 0.2 })
-
-const toastVisible = ref(false)
+const { elementRef, hasEntered, isInView, isActive } = useInView({ triggerOnce: false })
+useSurfaceMotion(elementRef, isInView)
+const socialLinks = platforms.filter(({ name }) => ['SoundCloud', 'Instagram', 'YouTube', 'Spotify'].includes(name))
+const currentYear = new Date().getFullYear()
+const copyingHandle = ref('')
+const copiedHandle = ref('')
 const toastText = ref('')
 let toastTimer = null
+let unmounted = false
 
-async function copyToClipboard(text) {
+function showToast(message, duration) {
+  clearTimeout(toastTimer)
+  toastText.value = message
+  toastTimer = setTimeout(() => { toastText.value = ''; copiedHandle.value = ''; toastTimer = null }, duration)
+}
+
+async function copyHandle(handle) {
+  if (copyingHandle.value || unmounted) return
+  copyingHandle.value = handle.name
+  copiedHandle.value = ''
+  clearTimeout(toastTimer)
+  toastText.value = ''
   try {
-    await navigator.clipboard.writeText(text)
-    toastText.value = `Copied: ${text}`
-    toastVisible.value = true
-    clearTimeout(toastTimer)
-    toastTimer = setTimeout(() => { toastVisible.value = false }, 1800)
+    if (!navigator.clipboard?.writeText) throw new Error('Clipboard unavailable')
+    await navigator.clipboard.writeText(handle.value)
+    if (!unmounted) {
+      copiedHandle.value = handle.name
+      showToast(`${handle.name} handle copied.`, 4000)
+    }
   } catch {
-    // Fallback for older browsers
-    const ta = document.createElement('textarea')
-    ta.value = text
-    ta.style.position = 'fixed'
-    ta.style.opacity = '0'
-    document.body.appendChild(ta)
-    ta.select()
-    document.execCommand('copy')
-    document.body.removeChild(ta)
-    toastText.value = `Copied: ${text}`
-    toastVisible.value = true
-    clearTimeout(toastTimer)
-    toastTimer = setTimeout(() => { toastVisible.value = false }, 1800)
+    if (!unmounted) showToast(`Could not copy ${handle.name}. Copy it manually: ${handle.value}`, 8000)
+  } finally {
+    if (!unmounted) copyingHandle.value = ''
   }
 }
 
-const contacts = [
-  {
-    icon: 'email',
-    iconType: 'icon',
-    type: 'Email',
-    value: 'akiromusic@qq.com / akiromusic33@gmail.com / akiro@trackformstudio.com',
-    href: 'mailto:akiromusic@qq.com'
-  },
-  {
-    icon: '/img/icons/wechat.svg',
-    iconType: 'img',
-    type: 'WeChat',
-    value: 'AkiroMusic'
-  },
-  {
-    icon: '/img/icons/qq.svg',
-    iconType: 'img',
-    type: 'QQ',
-    value: '1284969540'
-  }
-]
-
-const socialLinks = [
-  { name: 'SoundCloud', url: '#' },
-  { name: 'Instagram', url: '#' },
-  { name: 'YouTube', url: '#' },
-  { name: 'Spotify', url: '#' }
-]
+onBeforeUnmount(() => { unmounted = true; clearTimeout(toastTimer) })
 </script>
 
 <style scoped>
 .contact-section {
-  position: relative;
-  width: 100%;
-  height: 100vh;
-  overflow: hidden;
-  display: flex;
-  align-items: center;
-  justify-content: center;
+  --section-padding: clamp(60px, 7.5vw, 96px);
+  padding-block: var(--section-padding) clamp(28px, 4vw, 48px);
 }
-
-.contact-bg {
-  position: absolute;
-  top: 0;
-  left: 0;
-  width: 100%;
-  height: 100%;
-  z-index: 0;
+.contact-intro {
+  display: grid;
+  grid-template-columns: minmax(0, 1.1fr) minmax(0, 0.9fr);
+  align-items: end;
+  gap: 0 48px;
 }
-
-.bg-image {
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-  opacity: 0.2;
-}
-
-.contact-content {
-  position: relative;
-  z-index: 2;
-  max-width: 800px;
-  width: 100%;
-  padding: var(--spacing-xl);
-  opacity: 0;
-  transform: translateY(20px);
-  transition: all 0.8s cubic-bezier(0.4, 0, 0.2, 1);
-  background: rgba(10, 10, 10, 0.55);
-  border: 1px solid var(--glass-border);
-  border-radius: var(--radius-xl);
-}
-
-.contact-content.visible {
-  opacity: 1;
-  transform: translateY(0);
-}
-
-/* ── Ambient Gradient Overlay (static — no looping animation) ── */
-.contact-content::before {
-  content: '';
-  position: absolute;
-  inset: 0;
-  background: linear-gradient(135deg, rgba(168, 85, 247, 0.03), rgba(6, 182, 212, 0.02), rgba(168, 85, 247, 0.03));
-  pointer-events: none;
-  border-radius: inherit;
-  z-index: -1;
-}
-
-/* ── Section title "Get in Touch" ── */
-.section-title {
-  text-align: center;
-  color: var(--color-accent);
+.contact-intro > .section-kicker { grid-column: 1 / -1; }
+.contact-title { margin-block: 16px 0; }
+.contact-title span { color: var(--color-accent); }
+.contact-invitation {
   font-family: var(--font-display);
-  font-size: var(--font-size-h3);
-  font-weight: var(--font-weight-body);
-  text-transform: uppercase;
-  letter-spacing: var(--letter-spacing-wider);
-  margin-bottom: var(--spacing-sm);
+  font-style: italic;
+  font-weight: 500;
+  font-size: clamp(1.0625rem, 1.6vw, 1.25rem);
+  line-height: 1.6;
+  max-width: 40ch;
+  padding-bottom: 4px;
 }
-
-.title-underline {
-  width: 40px;
-  height: 2px;
-  background: var(--color-accent);
-  margin: 0 auto var(--spacing-2xl);
-  border-radius: 1px;
+.contact-details {
+  display: grid;
+  grid-template-columns: minmax(0, 1.15fr) minmax(0, 0.85fr);
+  gap: 24px;
+  margin-top: 44px;
 }
-
-/* ── "Let's Connect" heading ── */
-.connect-heading {
-  text-align: center;
-  font-family: var(--font-display);
-  font-size: var(--font-size-h2);
-  font-weight: var(--font-weight-display);
-  color: var(--color-text);
-  margin-bottom: var(--spacing-md);
-  line-height: var(--line-height-display);
+.contact-group {
+  min-width: 0;
+  padding: clamp(24px, 3vw, 36px);
+  transition: border-color 220ms ease, transform 240ms var(--transition-ease-out), box-shadow 240ms ease;
 }
-
-/* ── Invitation text ── */
-.invitation-text {
-  text-align: center;
-  color: var(--color-text-secondary);
-  font-family: var(--font-body);
-  font-size: var(--font-size-body);
-  line-height: var(--line-height-body);
-  max-width: 480px;
-  margin: 0 auto var(--spacing-2xl);
+@media (hover: hover) and (pointer: fine) {
+  .contact-group:hover {
+    transform: translateY(-4px);
+    border-color: var(--color-accent-dim);
+    box-shadow: var(--shadow-sm), 0 0 20px rgba(232, 187, 100, 0.07);
+  }
 }
-
-/* ── Contact items row ── */
-.contact-row {
-  display: flex;
-  justify-content: center;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: var(--spacing-lg) var(--spacing-xl);
-  margin-bottom: var(--spacing-2xl);
-}
-
-.contact-item {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-}
-
-/* Animations now handled by .reveal system in animations.css */
-
-/* ── Contact icons (20px, muted) ── */
-.contact-icon-small {
-  width: 20px;
-  height: 20px;
-  flex-shrink: 0;
-  color: var(--color-text-muted);
-}
-
-.img-icon {
-  object-fit: contain;
-  opacity: 0.5;
-  filter: brightness(0) invert(1);
-}
-
-/* ── Contact labels and values ── */
+.contact-group.copy-confirmed { border-color: var(--glass-gold-border); }
 .contact-label {
-  font-family: var(--font-body);
-  font-size: var(--font-size-small);
-  color: var(--color-text-muted);
-  white-space: nowrap;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  font-size: 1.5rem;
+  letter-spacing: -0.02em;
 }
-
-.contact-value-link {
-  font-family: var(--font-body);
-  font-size: var(--font-size-small);
-  color: var(--color-text);
-  text-decoration: none;
+.contact-label > .app-icon { color: var(--color-accent); }
+.contact-hint { margin-block: 10px 24px; color: var(--color-text-muted); font-size: var(--font-size-xs); }
+.email-list, .handle-list, .social-links { margin: 0; padding: 0; list-style: none; }
+.email-list, .handle-list { border-top: 1px solid var(--color-border); }
+.email-link {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  min-height: 64px;
+  padding-block: 16px;
+  border-bottom: 1px solid var(--color-border);
+  font-size: clamp(0.9375rem, 1.5vw, 1.125rem);
+  line-height: 1.5;
   transition: color var(--transition-fast);
 }
-
-.contact-value-link:hover {
-  color: var(--color-accent);
+.email-link > span { min-width: 0; overflow-wrap: anywhere; }
+.email-link > .app-icon { flex-shrink: 0; color: var(--color-accent); }
+.contact-handle {
+  display: grid;
+  grid-template-columns: 24px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 14px;
+  width: 100%;
+  min-height: 96px;
+  padding: 18px 0;
+  border: 0;
+  border-bottom: 1px solid var(--color-border);
+  border-radius: 0;
+  background: transparent;
+  text-align: left;
+  transition: color var(--transition-fast);
 }
-
-.contact-value-plain {
-  font-family: var(--font-body);
-  font-size: var(--font-size-small);
-  color: var(--color-text);
+.handle-icon { width: 24px; height: 24px; object-fit: contain; filter: brightness(0) invert(1); opacity: 0.85; }
+.handle-info { display: grid; gap: 3px; min-width: 0; }
+.handle-name { color: var(--color-text-secondary); font-size: 0.8125rem; }
+.handle-value { font-size: 1rem; overflow-wrap: anywhere; user-select: text; }
+.copy-label { color: var(--color-accent); font-size: 0.8125rem; }
+.contact-handle:disabled { cursor: wait; }
+.contact-footer {
+  display: flex;
+  align-items: end;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 24px 40px;
+  margin-top: 48px;
+  padding-top: 24px;
+  border-top: 1px solid var(--glass-border);
 }
-
-/* ── Gold separator ── */
-.footer-separator {
-  width: 60px;
-  height: 1px;
-  background: var(--color-accent);
-  opacity: 0.3;
-  margin: 0 auto var(--spacing-lg);
-}
-
-/* ── Social links row ── */
-.social-row {
+.social-label { margin-bottom: 8px; color: var(--color-text-muted); font-size: 0.8125rem; }
+.social-links { display: flex; flex-wrap: wrap; gap: 0 24px; }
+.social-link { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; padding-block: 10px; color: var(--color-text-secondary); font-size: 0.875rem; }
+.footer-text { padding-block: 12px; color: var(--color-text-muted); font-size: 0.75rem; line-height: 1.6; }
+.email-link:hover, .contact-handle:not(:disabled):hover, .social-link:hover { color: var(--color-accent); }
+.copy-status {
+  position: fixed;
+  inset-inline: 20px;
+  bottom: calc(var(--player-height, 0px) + env(safe-area-inset-bottom, 0px) + 16px);
+  z-index: var(--z-header);
   display: flex;
   justify-content: center;
-  align-items: center;
-  gap: var(--spacing-lg);
-  margin-bottom: var(--spacing-md);
-}
-
-.social-link {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-  color: var(--color-text-muted);
-  text-decoration: none;
-  font-family: var(--font-body);
-  font-size: var(--font-size-xs);
-  text-transform: uppercase;
-  letter-spacing: var(--letter-spacing-wide);
-  transition: color var(--transition-fast);
-}
-
-.social-link:hover {
-  color: var(--color-accent);
-}
-
-.social-icon {
-  flex-shrink: 0;
-}
-
-/* ── Footer ── */
-.footer-text {
-  text-align: center;
-  color: var(--color-text-muted);
-  font-family: var(--font-body);
-  font-size: var(--font-size-xs);
-}
-
-/* ── Click-to-copy ── */
-.copyable {
-  cursor: url('/fonts/cursors/pointer.cur'), pointer;
-  transition: color var(--transition-fast);
-  position: relative;
-}
-
-.copyable:hover {
-  color: var(--color-accent);
-}
-
-/* ── Copy toast ── */
-.copy-toast {
-  position: fixed;
-  bottom: 100px;
-  left: 50%;
-  transform: translateX(-50%);
-  z-index: 200;
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  padding: 10px 22px;
-  background: rgba(18, 18, 22, 0.85);
-  border: 1px solid rgba(255, 184, 0, 0.4);
-  border-radius: var(--radius-lg);
-  color: var(--color-accent);
-  font-family: var(--font-body);
-  font-size: var(--font-size-small);
-  backdrop-filter: blur(12px);
-  -webkit-backdrop-filter: blur(12px);
-  box-shadow: 0 4px 24px rgba(0, 0, 0, 0.4);
-  white-space: nowrap;
   pointer-events: none;
 }
+.copy-toast { max-width: 40rem; padding: 14px 20px; border: 1px solid var(--color-accent); border-radius: var(--radius-md); background: var(--color-bg); font-size: 0.875rem; overflow-wrap: anywhere; box-shadow: var(--shadow-md); }
 
-.toast-icon {
-  width: 16px;
-  height: 16px;
-  flex-shrink: 0;
-}
-
-/* Toast transition */
-.toast-enter-active {
-  transition: opacity 0.25s ease, transform 0.25s ease;
-}
-.toast-leave-active {
-  transition: opacity 0.35s ease, transform 0.35s ease;
-}
-.toast-enter-from {
-  opacity: 0;
-  transform: translateX(-50%) translateY(12px);
-}
-.toast-leave-to {
-  opacity: 0;
-  transform: translateX(-50%) translateY(-8px);
-}
-
-/* ── Responsive ── */
 @media (max-width: 768px) {
-  .contact-row {
-    flex-direction: column;
-    align-items: center;
-    gap: var(--spacing-md);
-  }
-
-  .invitation-text {
-    font-size: var(--font-size-small);
-  }
-
-  .connect-heading {
-    font-size: var(--font-size-h3);
-  }
-
-  .social-row {
-    flex-wrap: wrap;
-    gap: var(--spacing-md);
-  }
+  .contact-intro, .contact-details { grid-template-columns: minmax(0, 1fr); }
+  .contact-intro { gap: 20px; }
+  .contact-title { margin: 0; }
+  .contact-details { margin-top: 32px; }
+  .contact-handle { min-height: 84px; }
+  .social-links { gap: 0 20px; }
 }
 </style>

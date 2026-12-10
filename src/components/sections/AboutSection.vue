@@ -1,56 +1,53 @@
 <template>
-  <section id="about-us" class="about-section" ref="elementRef">
-    <div class="about-bg">
-      <img src="/img/background/About.webp" alt="" class="bg-image" loading="lazy" decoding="async" />
-    </div>
-    <div class="floating-notes" aria-hidden="true">
-      <span class="note note-1">♪</span>
-      <span class="note note-2">♪</span>
-      <span class="note note-3">♪</span>
-      <span class="note note-4">♪</span>
-    </div>
-    <div class="about-content" :class="{ visible: isInView }">
-      <h2 class="section-title reveal reveal-up">
-        <span class="title-accent"></span>
-        About AkiroMusic
-      </h2>
+  <section id="about" ref="elementRef" class="about-section" tabindex="-1" aria-labelledby="about-title">
+    <SectionBackdrop name="about" />
+    <div class="section-shell" :class="{ 'is-revealed': isActive }">
+      <div class="about-heading reveal">
+        <p class="section-kicker">01 / A little about me</p>
+        <h2 id="about-title" class="section-heading">Meet AkiroMusic.</h2>
+      </div>
 
-      <div class="about-body">
-        <div class="about-left">
-          <div class="avatar-section reveal reveal-scale reveal-delay-1">
-            <div class="avatar-tilt-container">
-              <div class="avatar-container">
-                <img src="/img/icon/Akiro.jpg" alt="AkiroMusic" class="avatar" />
-              </div>
+      <div class="about-intro glass-panel glass-warm reveal reveal-delay-1">
+        <div class="profile-identity">
+          <div class="avatar-tilt">
+            <div class="avatar-ring">
+              <img src="/img/optimized/akiro-160.webp" srcset="/img/optimized/akiro-160.webp 160w, /img/optimized/akiro-320.webp 300w" sizes="104px" alt="AkiroMusic’s illustrated avatar" width="160" height="160" loading="lazy" decoding="async" class="avatar-img" />
             </div>
           </div>
-
-          <div class="stats-row">
-            <div class="stat-card reveal reveal-up reveal-delay-2">
-              <AppIcon name="code" :size="18" color="#FFB800" />
-              <span>Software Engineer</span>
-            </div>
-            <div class="stat-card reveal reveal-up reveal-delay-3">
-              <AppIcon name="music-note" :size="18" color="#FFB800" />
-              <span>EDM Producer</span>
-            </div>
-            <div class="stat-card reveal reveal-up reveal-delay-4">
-              <AppIcon name="briefcase" :size="18" color="#FFB800" />
-              <span>Trackform Admin</span>
-            </div>
-          </div>
+          <div><p class="profile-name">AkiroMusic</p><p class="profile-caption">Code, music, and everything in between.</p></div>
         </div>
-
-        <div class="about-right">
-          <div class="bio-quote reveal reveal-left reveal-delay-2">
-            <p><span class="highlight-name">AkiroMusic</span> is a software engineer who produces EDM in his spare time. He also serves as Academic Admin Head at <a href="https://b23.tv/LShWUAF" target="_blank" rel="noopener noreferrer">Trackform</a>, a well-known electronic music education institution in China.<br/>His productions blend deep, warm melodic vibes with bright, upbeat energy and catchy hooks.</p>
-          </div>
-
-          <div class="about-tagline reveal reveal-up reveal-delay-4">
-            <p class="tagline-text">"The space between notes is where the story lives."</p>
-            <p class="tagline-sub">Every track begins as a feeling — a late-night pulse, a fading memory, a rhythm that refuses to let go. Working across pop house, deep progressive house, chill house, and organic house, I shape sound into something you can feel. From warm melodic layers and rolling basslines to sun-drenched atmospheres and intimate vocal textures, each production is crafted to make you feel something real — whether it's the energy of a peak-hour drop or the calm of a 3AM comedown.</p>
-          </div>
+        <div class="about-story">
+          <p class="about-lead">I’m AkiroMusic, a software engineer and electronic music artist exploring the intersection of organic textures, deep atmospheres, and progressive movement.</p>
+          <p class="section-copy">Alongside code and music, I serve as Academic Admin Head at <a class="text-link trackform-link" href="https://b23.tv/LShWUAF" target="_blank" rel="noopener noreferrer"><img class="trackform-mark" src="/img/optimized/trackform-mark.webp" alt="" width="160" height="119" loading="lazy" decoding="async" />Trackform<span class="sr-only"> (opens in a new tab)</span></a>, an electronic music education institution in China.</p>
         </div>
+      </div>
+
+      <div class="about-focus-grid">
+        <a class="focus-panel glass-panel glass-warm music-panel reveal reveal-left reveal-delay-2" href="#album">
+          <div class="focus-heading">
+            <span class="focus-icon" data-motion-item><AppIcon name="music-note" :size="32" /></span>
+            <div><p class="focus-label">Electronic music production</p><h3>Music</h3></div>
+          </div>
+          <p class="section-copy music-introduction">Inspired by nature, subtle emotions, and the passage of time, my music unfolds through evolving melodies, immersive soundscapes, and delicate rhythms.</p>
+          <p class="section-copy music-genres">Working across Future House, Deep Progressive House, Chill House, and Organic House, I seek resonance — creating music that is felt as deeply as it is heard.</p>
+          <span class="focus-action">Explore my releases <AppIcon name="chevron-right" :size="20" /></span>
+        </a>
+        <a class="focus-panel glass-panel github-panel reveal reveal-right reveal-delay-3" :href="githubUrl" target="_blank" rel="noopener noreferrer">
+          <div class="focus-heading">
+            <span class="focus-icon" data-motion-item><img src="/img/icons/github.svg" alt="" width="32" height="32" loading="lazy" decoding="async" /></span>
+            <div><p class="focus-label">Software engineering</p><h3>Coding</h3></div>
+          </div>
+          <p class="github-identity">GitHub / AkiroMusic</p>
+          <div class="code-rule" aria-hidden="true"><span></span><span></span><span></span></div>
+          <p class="section-copy">Software engineering is another part of my creative life. Explore my code and projects on GitHub.</p>
+          <span class="focus-action">Explore my GitHub <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M7 17L17 7M7 7h10v10" /></svg></span>
+          <span class="sr-only">(opens in a new tab)</span>
+        </a>
+      </div>
+
+      <div class="about-motto reveal reveal-scale reveal-delay-4">
+        <svg class="resonance-line" width="160" height="24" viewBox="0 0 160 24" fill="none" aria-hidden="true"><path pathLength="1" d="M0 12h48l8-4 8 8 8-12 8 16 8-12 8 8 8-4h56" /></svg>
+        <blockquote class="about-quote">In a world of noise, I seek <span>resonance.</span></blockquote>
       </div>
     </div>
   </section>
@@ -58,339 +55,128 @@
 
 <script setup>
 import { useInView } from '../../composables/useInView'
+import { useSurfaceMotion } from '../../composables/useSurfaceMotion'
+import { platforms } from '../../data/site'
 import AppIcon from '../common/AppIcon.vue'
+import SectionBackdrop from '../common/SectionBackdrop.vue'
 
-const { elementRef, isInView } = useInView({ threshold: 0.2 })
+const { elementRef, hasEntered, isInView, isActive } = useInView({ triggerOnce: false })
+useSurfaceMotion(elementRef, isInView)
+const githubUrl = platforms.find(platform => platform.name === 'GitHub').url
 </script>
 
 <style scoped>
-.about-section {
-  position: relative;
-  width: 100%;
-  height: 100vh;
-  overflow: hidden;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-}
-
-.about-bg {
-  position: absolute;
-  top: 0;
-  left: 0;
-  width: 100%;
-  height: 100%;
-  z-index: 0;
-}
-
-.bg-image {
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-  opacity: 0.2;
-}
-
-.about-content {
-  position: relative;
-  z-index: 2;
-  max-width: 1100px;
-  width: 100%;
-  padding: var(--spacing-xl);
-  opacity: 0;
-  transform: translateY(20px);
-  transition: all 0.8s cubic-bezier(0.4, 0, 0.2, 1);
-}
-
-.about-content.visible {
-  opacity: 1;
-  transform: translateY(0);
-}
-
-/* ── Section title ── */
-.section-title {
-  text-align: center;
-  color: var(--color-accent);
-  font-family: var(--font-display);
-  font-size: var(--font-size-h2);
-  font-weight: var(--font-weight-h2);
-  margin-bottom: var(--spacing-3xl);
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: var(--spacing-sm);
-}
-
-.title-accent {
-  display: block;
-  width: 60px;
-  height: 3px;
-  background: var(--color-accent);
-  border-radius: 2px;
-}
-
-/* ── Body layout ── */
-.about-body {
+.about-section { padding-block: var(--section-padding) var(--section-padding-bottom); }
+.about-intro {
   display: grid;
-  grid-template-columns: 1fr 1.5fr;
-  gap: var(--spacing-2xl);
-  align-items: start;
-}
-
-.about-left {
-  display: flex;
-  flex-direction: column;
+  grid-template-columns: minmax(0, 0.85fr) minmax(0, 1.4fr);
   align-items: center;
-  gap: var(--spacing-2xl);
+  gap: clamp(28px, 5vw, 64px);
+  margin-block: 40px 36px;
+  padding: clamp(24px, 3vw, 36px);
 }
-
-.about-right {
-  display: flex;
-  flex-direction: column;
-  gap: var(--spacing-2xl);
-}
-
-/* ── Avatar with conic-gradient ring ── */
-.avatar-section {
-  display: flex;
-  justify-content: center;
-}
-
-.avatar-tilt-container {
-  transition: transform 0.4s cubic-bezier(0.22, 1, 0.36, 1);
-}
-
-.avatar-tilt-container:hover {
-  transform: perspective(800px) rotateY(5deg) rotateX(-3deg);
-}
-
-.avatar-container {
-  position: relative;
-  width: 150px;
-  height: 150px;
-  border-radius: var(--radius-full);
-  flex-shrink: 0;
-}
-
-.avatar-container::after {
+.profile-identity { display: flex; align-items: center; gap: 20px; min-width: 0; }
+.avatar-tilt { flex: 0 0 auto; transition: transform 400ms cubic-bezier(0.22, 1, 0.36, 1); }
+.avatar-ring { position: relative; width: 104px; height: 104px; border-radius: 50%; }
+/* A slowly available gold flow-ring that spins once around the avatar on hover. */
+.avatar-ring::after {
   content: '';
   position: absolute;
-  inset: -4px;
-  border-radius: var(--radius-full);
+  inset: -5px;
+  border-radius: 50%;
   background: conic-gradient(from 0deg, var(--color-accent), var(--color-accent-2), var(--color-accent));
   -webkit-mask: radial-gradient(farthest-side, transparent calc(100% - 3px), #000 calc(100% - 3px));
   mask: radial-gradient(farthest-side, transparent calc(100% - 3px), #000 calc(100% - 3px));
-  z-index: -1;
-  transition: transform 0.8s cubic-bezier(0.4, 0, 0.2, 1);
+  transition: transform 800ms cubic-bezier(0.4, 0, 0.2, 1);
 }
-
-.avatar-container:hover::after {
-  transform: rotate(360deg);
-}
-
-.avatar {
+.avatar-img {
   width: 100%;
   height: 100%;
-  border-radius: var(--radius-full);
-  object-fit: cover;
-  border: 3px solid rgba(255, 184, 0, 0.3);
-  transition: transform var(--transition-slow);
+  border-radius: 50%;
+  border: 1px solid var(--color-accent-dim);
+  padding: 5px;
+  transition: transform 360ms var(--transition-ease-out);
 }
-
-.avatar:hover {
-  transform: scale(1.1);
+.profile-identity > div, .about-story { min-width: 0; }
+.profile-name { font-family: var(--font-script); font-weight: 600; font-size: 1.5rem; line-height: 1.3; overflow-wrap: anywhere; }
+.profile-caption { margin-top: 8px; color: var(--color-text-muted); font-size: var(--font-size-small); }
+/* The three same-level reading paragraphs share one face, weight, and size. */
+.about-lead,
+.music-introduction,
+.github-panel .section-copy {
+  font-family: var(--font-serif);
+  font-weight: 600;
+  font-size: clamp(1.0625rem, 1.8vw, 1.3125rem);
+  line-height: 1.65;
 }
-
-/* ── Pull-quote bio ── */
-.bio-quote {
-  border-left: 3px solid var(--color-accent);
-  padding: var(--spacing-lg) var(--spacing-xl);
-  max-width: 600px;
-  width: 100%;
-  background: rgba(20, 20, 25, 0.55);
-  border-radius: var(--radius-md);
+.about-lead { margin-bottom: 18px; }
+.trackform-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  vertical-align: middle;
+  color: var(--color-accent-bright);
+  text-decoration-color: var(--color-accent);
 }
-
-.bio-quote p {
-  color: var(--color-text-secondary);
-  font-family: var(--font-body);
-  font-size: var(--font-size-body);
-  line-height: 1.8;
-  font-weight: 300;
-  letter-spacing: 0.01em;
-}
-
-.highlight-name {
-  font-family: var(--font-display);
-  color: var(--color-accent);
-  font-weight: var(--font-weight-h2);
-}
-
-.bio-quote a {
-  color: var(--color-accent-2);
-  text-decoration: underline;
-  text-underline-offset: 2px;
-  transition: color var(--transition-fast);
-}
-
-.bio-quote a:hover {
-  color: var(--color-accent);
-}
-
-/* ── Stat cards (solid, no glass) ── */
-.stats-row {
+.trackform-link:hover { color: var(--color-accent-bright); }
+.trackform-mark { width: 32px; height: auto; opacity: 0.55; }
+.about-focus-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 24px; }
+.focus-panel {
   display: flex;
   flex-direction: column;
-  gap: var(--spacing-md);
-  width: 100%;
+  align-items: flex-start;
+  min-width: 0;
+  padding: clamp(24px, 3.5vw, 40px);
+  overflow-wrap: anywhere;
+  transition: border-color 200ms ease, transform 240ms var(--transition-ease-out), box-shadow 240ms ease;
 }
+.focus-heading { display: flex; align-items: center; gap: 16px; min-height: 64px; margin-bottom: 24px; }
+.focus-heading > div { min-width: 0; }
+.focus-icon { display: grid; place-items: center; flex: 0 0 56px; width: 56px; height: 56px; border: 1px solid var(--color-accent-dim); border-radius: 12px; color: var(--color-accent); }
+.focus-icon img { filter: brightness(0) invert(1); }
+.focus-label { margin-bottom: 6px; color: var(--color-text-muted); font-size: var(--font-size-xs); line-height: 1.5; }
+.focus-heading h3 { font-size: clamp(1.5rem, 3vw, 2rem); }
+.github-panel .focus-heading h3 { font-family: var(--font-mono); font-size: clamp(1.375rem, 2.7vw, 1.75rem); letter-spacing: -0.04em; }
+.music-genres { margin-top: 18px; font-size: var(--font-size-small); }
+.github-identity { margin-bottom: 20px; color: var(--color-text-secondary); font-family: var(--font-mono); font-size: 0.9375rem; line-height: 1.5; }
+.code-rule { display: flex; align-items: center; gap: 8px; width: 100%; margin-bottom: 24px; }
+.code-rule::after { content: ''; height: 1px; flex: 1; background: var(--color-border); }
+.code-rule span { width: 4px; height: 4px; background: var(--color-accent-dim); }
+.focus-panel > .section-copy:last-of-type { margin-bottom: 28px; }
+.focus-action { display: flex; align-items: center; justify-content: space-between; gap: 16px; width: 100%; min-height: 44px; margin-top: auto; padding-top: 16px; border-top: 1px solid var(--color-border); color: var(--color-accent); font-size: var(--font-size-small); font-weight: 500; }
+.focus-action svg { flex-shrink: 0; transition: transform 200ms ease; }
+.focus-panel:hover .focus-action svg { transform: translateX(3px); }
+.about-motto { display: grid; justify-items: center; gap: 16px; margin-top: 44px; text-align: center; }
+.resonance-line { color: var(--color-accent); opacity: 0.45; }
+.resonance-line path { stroke: currentColor; stroke-width: 1; }
+.about-quote { font-family: var(--font-display); font-style: italic; font-weight: 500; font-size: clamp(1.375rem, 3vw, 2.125rem); line-height: 1.5; text-wrap: balance; }
+.about-quote span { color: var(--color-accent-bright); }
 
-.stat-card {
-  display: flex;
-  align-items: center;
-  gap: var(--spacing-sm);
-  padding: var(--spacing-md) var(--spacing-lg);
-  background: rgba(255, 184, 0, 0.05);
-  border: 1px solid rgba(255, 184, 0, 0.12);
-  border-radius: var(--radius-md);
-  font-family: var(--font-body);
-  font-size: var(--font-size-small);
-  color: var(--color-text-secondary);
-  flex: 1;
-  transition: border-color var(--transition-fast), background var(--transition-fast);
+@media (hover: hover) and (pointer: fine) {
+  .focus-panel:hover {
+    transform: translateY(-6px);
+    border-color: var(--color-accent-dim);
+    box-shadow: var(--shadow-sm), 0 0 24px rgba(232, 187, 100, 0.09);
+  }
+  .avatar-tilt:hover { transform: perspective(800px) rotateY(5deg) rotateX(-3deg); }
+  .avatar-ring:hover::after { transform: rotate(360deg); }
+  .avatar-img:hover { transform: scale(1.08); }
 }
-
-.stat-card:hover {
-  border-color: rgba(255, 184, 0, 0.3);
-  background: rgba(255, 184, 0, 0.08);
+@media (prefers-reduced-motion: no-preference) {
+  .is-revealed .resonance-line path { animation: resonanceDraw 900ms ease-out both; }
 }
-
-/* ── About tagline ── */
-.about-tagline {
-  padding: var(--spacing-lg);
-  border-top: 1px solid rgba(255, 255, 255, 0.08);
-  background: rgba(20, 20, 25, 0.55);
-  border-radius: var(--radius-md);
+@media (max-width: 900px) {
+  .about-intro { grid-template-columns: minmax(0, 1fr); gap: 24px; }
 }
-
-.tagline-text {
-  font-family: var(--font-display);
-  font-size: var(--font-size-h3);
-  color: var(--color-accent);
-  font-style: italic;
-  margin-bottom: var(--spacing-md);
-  line-height: 1.4;
-}
-
-.tagline-sub {
-  color: var(--color-text-secondary);
-  font-size: var(--font-size-small);
-  line-height: 1.8;
-  max-width: 500px;
-}
-
-/* Animations now handled by .reveal system in animations.css */
-
-/* ── Mobile ── */
-/* ── Floating Music Notes ── */
-.floating-notes {
-  position: absolute;
-  inset: 0;
-  z-index: 1;
-  pointer-events: none;
-  overflow: hidden;
-}
-
-.note {
-  position: absolute;
-  font-size: 1.5rem;
-  color: rgba(255, 184, 0, 1);
-  animation: noteFloat ease-in-out infinite;
-  will-change: transform;
-}
-
-.note-1 {
-  top: 12%;
-  left: 8%;
-  animation-duration: 12s;
-  animation-delay: 0s;
-}
-
-.note-2 {
-  bottom: 18%;
-  right: 10%;
-  animation-duration: 16s;
-  animation-delay: -4s;
-}
-
-.note-3 {
-  top: 55%;
-  left: 5%;
-  animation-duration: 20s;
-  animation-delay: -10s;
-}
-
-.note-4 {
-  top: 25%;
-  right: 14%;
-  animation-duration: 14s;
-  animation-delay: -6s;
-}
-
-@keyframes noteFloat {
-  0%, 100% { transform: translateY(0) rotate(0deg); opacity: 0.04; }
-  50% { transform: translateY(-20px) rotate(5deg); opacity: 0.07; }
-}
-
 @media (max-width: 768px) {
-  .about-content {
-    padding: var(--spacing-lg);
-    max-width: 100%;
-  }
-
-  .section-title {
-    font-size: var(--font-size-h3);
-    margin-bottom: var(--spacing-2xl);
-  }
-
-  .about-body {
-    grid-template-columns: 1fr;
-  }
-
-  .avatar-container {
-    width: 130px;
-    height: 130px;
-  }
-
-  .bio-quote {
-    padding-left: var(--spacing-md);
-  }
-
-  .bio-quote p {
-    font-size: var(--font-size-small);
-  }
-
-  .stats-row {
-    flex-direction: column;
-    gap: var(--spacing-md);
-  }
-
-  .stat-card {
-    width: 100%;
-  }
-
-  .about-tagline {
-    max-width: 100%;
-  }
+  .about-focus-grid { grid-template-columns: minmax(0, 1fr); gap: 20px; }
+  .about-intro { margin-top: 32px; }
+  .avatar-ring { width: 88px; height: 88px; }
 }
-
-@media (max-width: 480px) {
-  .avatar-container {
-    width: 110px;
-    height: 110px;
-  }
-
-  .about-body {
-    gap: var(--spacing-lg);
-  }
+@media (max-width: 380px) {
+  .profile-identity { gap: 16px; }
+  .profile-name { font-size: 1.25rem; }
+  .focus-heading { gap: 12px; }
+  .focus-icon { flex-basis: 44px; width: 44px; height: 44px; }
 }
 </style>

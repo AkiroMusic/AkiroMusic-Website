@@ -1,147 +1,101 @@
 <template>
-  <section id="album" class="album-section" ref="elementRef">
-    <div class="album-bg">
-      <img src="/img/background/album.webp" alt="" class="bg-image" loading="lazy" decoding="async" />
-    </div>
-    <div class="album-content" :class="{ visible: isInView }">
-      <h2 class="section-title reveal reveal-up">My Albums</h2>
-      <p class="album-hint reveal reveal-fade reveal-delay-1">Click ▶ to preview · Click album to stream on platforms</p>
-      <div class="albums-grid">
-        <div
-          v-for="(album, index) in albums"
-          :key="album.title"
-          class="album-item reveal reveal-up"
-          :class="{ 'album-item--centered': index === 2, ['reveal-delay-' + (index + 2)]: true }"
-        >
-          <a
-            :href="album.url"
-            target="_blank"
-            rel="noopener noreferrer"
-            class="album-card glass-card"
-            :class="{ 'album-card--playing': isTrackPlaying(album.audioFile) }"
-          >
-            <div class="album-header">
-              <div class="album-cover">
-                <img :src="album.cover" :alt="album.title + ' cover'" />
-                <div v-if="isTrackPlaying(album.audioFile)" class="album-playing-indicator">
-                  <span class="bar"></span>
-                  <span class="bar"></span>
-                  <span class="bar"></span>
-                </div>
-              </div>
-              <div class="album-title-group" :class="'album-title-group--' + index">
-                <h3 class="album-title">{{ album.title }}</h3>
-                <p class="album-label" :class="{ 'album-label--offset': index === 2 }">
-                  <AppIcon name="disc" :size="14" color="var(--color-text-muted)" />
-                  {{ album.label }}
-                </p>
-              </div>
-            </div>
-            <p class="album-description" @wheel.stop>{{ album.description }}</p>
-          </a>
-          <button
-            class="album-play-btn"
-            :class="{ active: isTrackPlaying(album.audioFile) }"
-            @click="playAlbum(album)"
-            :aria-label="'Play ' + album.title"
-          >
-            <svg v-if="isTrackPlaying(album.audioFile)" width="14" height="14" viewBox="0 0 24 24" fill="currentColor">
-              <path d="M6 4h4v16H6V4zm8 0h4v16h-4V4z"/>
-            </svg>
-            <svg v-else width="14" height="14" viewBox="0 0 24 24" fill="currentColor">
-              <path d="M8 5v14l11-7L8 5z"/>
-            </svg>
-            <span class="play-label">Preview</span>
-          </button>
+  <section id="album" ref="elementRef" class="album-section" tabindex="-1" aria-labelledby="album-title">
+    <SectionBackdrop name="album" />
+    <div class="section-shell" :class="{ 'is-revealed': isActive }">
+      <div class="music-heading reveal">
+        <div>
+          <p class="section-kicker">02 / The music</p>
+          <h2 id="album-title" class="section-heading">Selected releases.</h2>
         </div>
+        <p class="section-copy">Warm melodies, wide-open atmospheres,<br class="music-heading-break" /> and stories told through sound.</p>
+      </div>
+
+      <p v-if="playbackError" class="playback-error" role="alert">{{ playbackError }}</p>
+
+      <div class="releases-grid">
+        <article v-for="(release, index) in releases" :key="release.slug" class="release-card glass-panel glass-record reveal" :class="{ ['reveal-delay-' + (index + 1)]: true, 'is-playing': isTrackPlaying(release) }" :aria-labelledby="'release-' + release.slug">
+          <a :href="release.url" class="release-artwork" target="_blank" rel="noopener noreferrer" :aria-label="'Listen to ' + release.title + ' on NetEase Cloud Music'">
+            <img :src="release.cover" :srcset="release.coverSrcset" sizes="(max-width: 600px) calc(100vw - 40px), (max-width: 1024px) 42vw, 340px" :alt="release.title + ' cover artwork'" width="640" height="640" loading="lazy" decoding="async" />
+            <span v-if="isTrackPlaying(release)" class="playing-badge">Now playing</span>
+            <span class="artwork-open" data-motion-item aria-hidden="true"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M7 17L17 7M7 7h10v10" /></svg></span>
+          </a>
+          <div class="release-info">
+            <p class="release-label">{{ release.label }}</p>
+            <h3 :id="'release-' + release.slug" class="release-title">{{ release.title }}</h3>
+            <p class="release-excerpt">{{ release.excerpt }}</p>
+            <div class="release-actions">
+              <button class="button release-play" :class="{ 'is-active': isTrackPlaying(release) }" :disabled="pendingFile === release.audioFile" :aria-label="(pendingFile === release.audioFile ? 'Loading ' : isTrackPlaying(release) ? 'Pause ' : 'Play ') + release.title" :aria-pressed="isTrackPlaying(release)" @click="playAlbum(release)">
+                <svg v-if="isTrackPlaying(release)" width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M6 4h4v16H6zm8 0h4v16h-4z" /></svg>
+                <svg v-else width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8 5v14l11-7z" /></svg>
+                {{ pendingFile === release.audioFile ? 'Loading…' : isTrackPlaying(release) ? 'Pause' : 'Play track' }}
+              </button>
+              <a class="release-stream" :href="release.url" target="_blank" rel="noopener noreferrer" :aria-label="'Stream ' + release.title + ' on NetEase Cloud Music'">Stream <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M7 17L17 7M7 7h10v10" /></svg></a>
+            </div>
+            <details class="release-story">
+              <summary>Behind the track</summary>
+              <p>{{ release.description }}</p>
+            </details>
+          </div>
+        </article>
       </div>
     </div>
   </section>
 </template>
 
 <script setup>
-import { ref, inject, onMounted, onUnmounted } from 'vue'
+import { ref, computed, inject, onMounted, onUnmounted } from 'vue'
 import { useInView } from '../../composables/useInView'
-import AppIcon from '../common/AppIcon.vue'
+import { useSurfaceMotion } from '../../composables/useSurfaceMotion'
+import { releases } from '../../data/site'
+import SectionBackdrop from '../common/SectionBackdrop.vue'
 
-const { elementRef, isInView } = useInView({ threshold: 0.2 })
+const { elementRef, hasEntered, isInView, isActive } = useInView({ triggerOnce: false })
+useSurfaceMotion(elementRef, isInView)
 const audio = inject('audio')
-const currentTrackFile = ref('')
+const pendingFile = ref('')
+const localError = ref('')
+const playbackError = computed(() => localError.value || audio.error?.value || '')
+let requestVersion = 0
 
-const albums = [
-  {
-    title: 'Memories in Motion',
-    label: 'Soul Notes Records',
-    cover: '/img/My Music/Memories in Motion.webp',
-    url: 'https://music.163.com/album?id=355750612&uct2=U2FsdGVkX1879tMWiAiQm9k1+BS1vziqRul/anrulfc=',
-    description: 'To hold your letter is to hold you near — how fares your days in that distant land? Tonight, I lie awake tossing and turning, my thoughts drifting unbidden back to that embrace we shared beneath the Ferris wheel all those days ago. A melodic house journey through nostalgia and longing, weaving warm pads and gentle rhythms into the feeling of holding onto a memory that refuses to fade.',
-    audioFile: 'memories-in-motion.mp3'
-  },
-  {
-    title: 'Nothing but You and Me',
-    label: 'Hilarity Leap Records',
-    cover: '/img/My Music/Nothing but You and Me.webp',
-    url: 'https://music.163.com/album?id=354565990&uct2=U2FsdGVkX182+/JJKSp0TiwZqaShRK1oJCFsu5yTiGg=',
-    description: 'The scarlet wilderness stretches to the horizon; wheel tracks carve winding trails through the crimson ears of grain, like threads weaving hearts together. Beneath the ashen sky, a neon-shattered beam of light pierces the silence. All the world\'s clamor is swallowed by the open field, leaving only the soft rustle of wind brushing grass tips — and you, by my side. The universe is vast beyond measure, yet it holds nothing but you and me.',
-    audioFile: 'nothing-but-you-and-me.mp3'
-  },
-  {
-    title: 'Progressive Therapy',
-    label: 'Neongazer',
-    cover: '/img/My Music/Progressive Therapy.webp',
-    url: 'https://music.163.com/#/album?id=380727044',
-    description: 'Dewdrops fall gently onto the lake, ripples spread like the water\'s annual rings. A pale blue glazed sea floats in the eyes, the wind brings the trailing tails of clouds. Light leaks through the gaps of afternoon leaves, tiny grains of golden sand, quietly wandering through the time of memory. Deep progressive layers unfold slowly, each passage a step deeper into sound and stillness.',
-    audioFile: 'progressive-therapy.mp3'
-  }
-]
+const isCurrentTrack = release => audio.currentTrackUrl?.value?.endsWith('/' + release.audioFile)
+const isTrackPlaying = release => Boolean(isCurrentTrack(release) && audio.isPlaying.value)
 
-function isTrackPlaying(audioFile) {
-  return currentTrackFile.value === audioFile && audio.isPlaying.value
-}
-
-async function playAlbum(album) {
-  if (!audio) return
-
-  const trackUrl = `/music/${album.audioFile}`
-  const isCurrentTrack = currentTrackFile.value === album.audioFile
-
-  if (isCurrentTrack) {
+async function playAlbum(release) {
+  if (pendingFile.value === release.audioFile) return
+  const request = ++requestVersion
+  localError.value = ''
+  try {
     audio.initAudio()
-    await audio.toggle()
-  } else {
-    audio.initAudio()
-    await audio.loadTrack(trackUrl)
-    currentTrackFile.value = album.audioFile
+    if (isCurrentTrack(release) && !audio.error?.value) {
+      await audio.toggle()
+      return
+    }
+    pendingFile.value = release.audioFile
+    const loaded = await audio.loadTrack('/music/' + release.audioFile)
+    if (request !== requestVersion || !loaded) return
+    audio._setTrackInfo?.({ title: release.title, artist: release.label, cover: release.cover })
     await audio.play()
-  }
-
-  if (audio._setTrackInfo) {
-    audio._setTrackInfo({
-      title: album.title,
-      artist: album.label,
-      cover: album.cover
-    })
+  } catch {
+    if (request === requestVersion) localError.value = 'This track could not be played. Please try again or use the streaming link.'
+  } finally {
+    if (request === requestVersion) pendingFile.value = ''
   }
 }
 
-function handlePrev() {
-  const idx = albums.findIndex(a => a.audioFile === currentTrackFile.value)
-  const prevIdx = idx > 0 ? idx - 1 : albums.length - 1
-  playAlbum(albums[prevIdx])
+function changeTrack(direction) {
+  const current = releases.findIndex(release => isCurrentTrack(release))
+  const index = current < 0 ? 0 : (current + direction + releases.length) % releases.length
+  void playAlbum(releases[index])
 }
-
-function handleNext() {
-  const idx = albums.findIndex(a => a.audioFile === currentTrackFile.value)
-  const nextIdx = idx < albums.length - 1 ? idx + 1 : 0
-  playAlbum(albums[nextIdx])
-}
+const handlePrev = () => changeTrack(-1)
+const handleNext = () => changeTrack(1)
 
 onMounted(() => {
   window.addEventListener('audio-prev', handlePrev)
   window.addEventListener('audio-next', handleNext)
 })
-
 onUnmounted(() => {
+  requestVersion++
   window.removeEventListener('audio-prev', handlePrev)
   window.removeEventListener('audio-next', handleNext)
 })
@@ -149,280 +103,223 @@ onUnmounted(() => {
 
 <style scoped>
 .album-section {
-  position: relative;
-  width: 100%;
-  height: 100vh;
-  overflow: hidden;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-}
-
-.album-bg {
-  position: absolute;
-  top: 0;
-  left: 0;
-  width: 100%;
-  height: 100%;
-  z-index: 0;
-}
-
-.bg-image {
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-  opacity: 0.2;
-}
-
-.album-content {
-  position: relative;
-  z-index: 2;
-  max-width: 1200px;
-  width: 100%;
-  padding: var(--spacing-xl);
-  opacity: 0;
-  transform: translateY(20px);
-  transition: all 0.8s cubic-bezier(0.4, 0, 0.2, 1);
-}
-
-.album-content.visible {
-  opacity: 1;
-  transform: translateY(0);
-}
-
-.section-title {
-  text-align: center;
-  color: var(--color-accent);
-  margin-bottom: var(--spacing-sm);
-}
-
-.album-hint {
-  text-align: center;
-  color: var(--color-text-muted);
-  font-size: var(--font-size-xs);
-  margin-bottom: var(--spacing-2xl);
-  letter-spacing: 0.05em;
-}
-
-/* ── Grid: 2 columns top, 1 centered bottom ── */
-.albums-grid {
-  display: grid;
-  grid-template-columns: repeat(2, 1fr);
-  gap: var(--spacing-xl);
-}
-
-/* Album item = card + play button */
-.album-item {
-  display: flex;
-  flex-direction: column;
-  gap: var(--spacing-sm);
-}
-
-/* Animations now handled by .reveal system in animations.css */
-
-.album-item--centered {
-  grid-column: 1 / -1;
-  justify-self: center;
-  max-width: 580px;
-  width: 100%;
-}
-
-.album-card {
-  display: flex;
-  flex-direction: column;
-  gap: var(--spacing-sm);
-  padding: var(--spacing-lg);
-  transition: transform var(--transition-slow), box-shadow var(--transition-slow), border-color var(--transition-slow);
-  color: inherit;
-  text-decoration: none;
-}
-
-/* Active playing state highlight */
-.album-card--playing {
-  border-color: rgba(255, 184, 0, 0.5);
-  background: rgba(255, 184, 0, 0.06);
-  box-shadow: 0 0 24px rgba(255, 184, 0, 0.12), inset 0 0 30px rgba(255, 184, 0, 0.04);
-}
-
-.album-card--playing .album-title {
-  text-shadow: 0 0 12px rgba(255, 184, 0, 0.4);
-}
-
-/* Album header: cover + title side by side */
-.album-header {
-  display: flex;
-  gap: var(--spacing-md);
-  align-items: center;
-}
-
-/* Album cover */
-.album-cover {
-  position: relative;
-  border-radius: var(--radius-md);
-  flex-shrink: 0;
-  width: 100px;
-  height: 100px;
-  overflow: hidden;
-}
-
-.album-cover img {
-  object-fit: cover;
-  width: 100%;
-  height: 100%;
-  transition: transform var(--transition-slow);
-}
-
-.album-card:hover .album-cover img {
-  transform: scale(1.05);
-}
-
-/* Play button — below the card */
-.album-play-btn {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  align-self: center;
-  padding: 6px 16px;
-  border-radius: 20px;
-  border: 1px solid rgba(6, 182, 212, 0.3);
-  background: rgba(6, 182, 212, 0.08);
-  backdrop-filter: blur(8px);
-  -webkit-backdrop-filter: blur(8px);
-  color: #06b6d4;
-  font-family: var(--font-body);
-  font-size: var(--font-size-xs);
-  cursor: pointer;
-  transition: background 0.2s, border-color 0.2s, box-shadow 0.2s;
-}
-
-.album-play-btn:hover {
-  background: rgba(6, 182, 212, 0.2);
-  border-color: rgba(6, 182, 212, 0.6);
-  box-shadow: 0 0 12px rgba(6, 182, 212, 0.25);
-}
-
-.album-play-btn.active {
-  background: #06b6d4;
-  color: #000;
-  border-color: #06b6d4;
-  box-shadow: 0 0 14px rgba(6, 182, 212, 0.4);
-}
-
-.play-label {
-  font-size: var(--font-size-xs);
-}
-
-/* Playing indicator */
-.album-playing-indicator {
-  position: absolute;
-  top: 8px;
-  right: 8px;
-  display: flex;
-  align-items: flex-end;
-  gap: 2px;
-  height: 16px;
-  z-index: 5;
-}
-
-.album-playing-indicator .bar {
-  width: 3px;
-  background: var(--color-accent);
-  border-radius: 1px;
-  animation: eqBar 0.6s ease-in-out infinite alternate;
-}
-
-.album-playing-indicator .bar:nth-child(1) { animation-delay: 0s; height: 60%; }
-.album-playing-indicator .bar:nth-child(2) { animation-delay: 0.15s; height: 100%; }
-.album-playing-indicator .bar:nth-child(3) { animation-delay: 0.3s; height: 40%; }
-
-@keyframes eqBar {
-  0% { transform: scaleY(0.3); }
-  100% { transform: scaleY(1); }
-}
-
-/* Album info */
-.album-title-group {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-  min-width: 0;
-  justify-content: center;
-  margin-left: 15%;
-  text-align: center;
-}
-
-.album-title-group--0 {
-  margin-left: calc(15% + 0.6em);
-}
-
-.album-title-group--2 {
-  margin-left: calc(15% - 1.2em);
-}
-
-.album-title {
-  color: var(--color-accent);
-  font-size: var(--font-size-h4);
-  line-height: 1.3;
-}
-
-.album-label {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  color: var(--color-text-muted);
-  font-size: var(--font-size-body);
-}
-
-.album-label--offset {
-  margin-left: 0.9em;
-}
-
-.album-description {
-  color: var(--color-text-secondary);
-  font-size: var(--font-size-small);
-  line-height: 1.7;
-  max-height: 4.5em;
-  overflow-y: auto;
-  overscroll-behavior: contain;
-  scrollbar-width: thin;
-  scrollbar-color: rgba(255, 184, 0, 0.3) transparent;
-}
-
-.album-description::-webkit-scrollbar {
-  width: 4px;
-}
-
-.album-description::-webkit-scrollbar-track {
+  padding-block: var(--section-padding) var(--section-padding-bottom);
   background: transparent;
 }
 
-.album-description::-webkit-scrollbar-thumb {
-  background: rgba(255, 184, 0, 0.3);
-  border-radius: 2px;
+.music-heading {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 24px;
+  margin-bottom: 48px;
 }
 
-.album-description::-webkit-scrollbar-thumb:hover {
-  background: rgba(255, 184, 0, 0.5);
+/* Section introductions share one voice: Playfair italic, distinct from the panel copy face. */
+.music-heading > .section-copy {
+  font-family: var(--font-display);
+  font-style: italic;
+  font-weight: 500;
+  font-size: clamp(1.0625rem, 1.6vw, 1.25rem);
+  line-height: 1.6;
+  padding-bottom: 4px;
 }
 
-/* Mobile */
+.releases-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  align-items: start;
+  gap: clamp(24px, 3vw, 40px);
+}
+
+.release-card {
+  min-width: 0;
+  padding: 18px;
+  transition: border-color 220ms ease, box-shadow 220ms ease;
+}
+
+.release-card:hover {
+  border-color: rgba(232, 187, 100, 0.3);
+  box-shadow: var(--shadow-sm), 0 0 22px rgba(232, 187, 100, 0.07);
+}
+
+.release-card:hover .release-artwork img {
+  transform: scale(1.045);
+}
+
+.release-artwork {
+  position: relative;
+  display: block;
+  aspect-ratio: 1;
+  border-radius: 3px;
+  overflow: hidden;
+  background: var(--color-surface);
+}
+
+.release-artwork img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  transition: transform 450ms var(--transition-ease-out);
+}
+
+.release-artwork:hover img {
+  transform: scale(1.035);
+}
+
+.artwork-open {
+  position: absolute;
+  right: 14px;
+  bottom: 14px;
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border: 1px solid rgba(244, 240, 232, 0.3);
+  border-radius: 50%;
+  background: rgba(12, 12, 15, 0.8);
+}
+
+.playing-badge {
+  position: absolute;
+  top: 14px;
+  left: 14px;
+  padding: 6px 12px;
+  border-radius: 999px;
+  color: var(--color-bg);
+  background: var(--color-accent);
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.release-info {
+  padding-top: 24px;
+}
+
+.release-label {
+  color: var(--color-text-muted);
+  font-size: 12px;
+  font-weight: 500;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.release-title {
+  margin-top: 8px;
+  font-size: clamp(1.25rem, 2vw, 1.5rem);
+  line-height: 1.3;
+  text-wrap: balance;
+}
+
+.release-excerpt {
+  margin-top: 14px;
+  color: var(--color-text-secondary);
+  font-size: var(--font-size-small);
+  line-height: 1.7;
+}
+
+.release-actions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 12px;
+  margin-top: 24px;
+}
+
+.release-play {
+  min-height: 44px;
+  padding: 10px 18px;
+  color: var(--color-text);
+  background: transparent;
+  border-color: rgba(244, 240, 232, 0.3);
+}
+
+.release-play:hover,
+.release-play.is-active {
+  background: var(--color-accent);
+  border-color: var(--color-accent);
+  color: #21180b;
+}
+
+.release-play:disabled {
+  cursor: progress;
+}
+
+.release-stream {
+  display: inline-flex;
+  min-height: 44px;
+  align-items: center;
+  gap: 6px;
+  padding-inline: 6px;
+  color: var(--color-text-secondary);
+  font-size: var(--font-size-small);
+}
+
+.release-stream:hover {
+  color: var(--color-accent);
+}
+
+.release-story {
+  margin-top: 20px;
+  padding-top: 8px;
+  border-top: 1px solid var(--color-border);
+  color: var(--color-text-muted);
+  font-size: var(--font-size-small);
+}
+
+.release-story summary {
+  min-height: 44px;
+  padding-block: 10px;
+  width: fit-content;
+}
+
+.release-story p {
+  margin-top: 12px;
+  color: var(--color-text-secondary);
+  line-height: 1.8;
+}
+
+.playback-error {
+  margin-bottom: 28px;
+  padding: 16px 20px;
+  border: 1px solid var(--color-danger);
+  border-radius: var(--radius-md);
+  color: var(--color-danger);
+  font-size: var(--font-size-small);
+}
+
+@media (max-width: 1024px) {
+  .releases-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 40px 28px;
+  }
+  .release-card:last-child {
+    grid-column: 1 / -1;
+    width: calc((100% - 28px) / 2);
+    justify-self: center;
+  }
+}
+
 @media (max-width: 768px) {
-  .albums-grid {
+  .music-heading {
+    flex-direction: column;
+    align-items: flex-start;
+    margin-bottom: 32px;
+  }
+  .music-heading-break {
+    display: none;
+  }
+}
+
+@media (max-width: 600px) {
+  .releases-grid {
     grid-template-columns: 1fr;
-    gap: var(--spacing-lg);
+    gap: 48px;
   }
-
-  .album-item--centered {
-    max-width: 100%;
-  }
-
-  .album-header {
-    gap: var(--spacing-md);
-  }
-
-  .album-cover {
-    width: 80px;
-    height: 80px;
+  .release-card:last-child {
+    grid-column: auto;
+    width: 100%;
   }
 }
 </style>
