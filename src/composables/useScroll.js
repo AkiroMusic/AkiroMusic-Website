@@ -1,18 +1,18 @@
-import { ref, computed, onMounted, onUnmounted } from 'vue'
+import { ref, onMounted, onUnmounted } from 'vue'
 import { sections as siteSections } from '../data/site'
 
 export function useScroll() {
   const currentSection = ref(0)
-  const isScrolling = ref(false)
-  const scrollDirection = ref(null)
-  const isAtTop = computed(() => currentSection.value === 0)
-  const isAtBottom = computed(() => currentSection.value === siteSections.length - 1)
+  // Entries outlive the browser's own history limit, so the oldest ones are trimmed.
+  const entryLimit = 200
   const entries = new Map()
   const historyKey = '__akiroScrollEntry'
   // Only genuine text entry keeps native wheel/keyboard scrolling; the original site
   // turned pages from every other surface, and that is the feel being carried over.
   const textControls = 'input, textarea, select, [contenteditable]'
   const keyControls = `${textControls}, [role="slider"]`
+  // An open overlay that owns its own scrolling never turns the page behind it.
+  const nestedScrollers = '.nav-links.is-open'
   const pageKeys = ['ArrowDown', 'ArrowUp', 'PageDown', 'PageUp']
   let frameId = null
   let historyFrameId = null
@@ -32,7 +32,7 @@ export function useScroll() {
   // Sub-pixel rounding and superseded smooth scrolls can stop a few px short of the
   // exact landing; anything within this band still counts as "arrived".
   const arrivalTolerance = 8
-  const glide = { active: false, frameId: null, pending: null, settleTimer: null, from: 0, to: 0, lastY: 0, start: 0 }
+  const glide = { active: false, frameId: null, pending: null, settleTimer: null, target: null, from: 0, to: 0, lastY: 0, start: 0 }
 
   const cubicBezier = (x1, y1, x2, y2) => {
     const cx = 3 * x1
@@ -75,12 +75,18 @@ export function useScroll() {
     historyFrameId = null
     restoring = false
   }
+  // scroll-padding and scroll-margin come from viewport-based custom properties, so they
+  // are read once per layout instead of on every wheel or touch event.
+  let scrollPaddingTop = 0
+  let sectionMargins = []
+  const measureOffsets = () => {
+    scrollPaddingTop = parseFloat(getComputedStyle(document.documentElement).scrollPaddingTop) || 0
+    sectionMargins = sectionElements.map(element => parseFloat(getComputedStyle(element).scrollMarginTop) || 0)
+  }
   const sectionTop = index => {
     const element = sectionElements[index]
-    const padding = parseFloat(getComputedStyle(document.documentElement).scrollPaddingTop) || 0
-    const margin = parseFloat(getComputedStyle(element).scrollMarginTop) || 0
     return Math.max(0, Math.min(
-      window.scrollY + element.getBoundingClientRect().top - padding - margin,
+      window.scrollY + element.getBoundingClientRect().top - scrollPaddingTop - sectionMargins[index],
       document.documentElement.scrollHeight - window.innerHeight
     ))
   }
@@ -103,6 +109,10 @@ export function useScroll() {
     else window.history.replaceState(state, '')
     currentEntry = { left: window.scrollX, top: window.scrollY, target, arrived: false }
     entries.set(key, currentEntry)
+    if (entries.size > entryLimit) {
+      const oldest = entries.keys().next().value
+      if (oldest !== key) entries.delete(oldest)
+    }
   }
   const stopScroll = () => {
     window.scrollTo({ left: window.scrollX, top: window.scrollY, behavior: 'instant' })
@@ -123,11 +133,20 @@ export function useScroll() {
 
   const handleScroll = () => {
     if (frameId === null) frameId = requestAnimationFrame(updateCurrentSection)
-    isScrolling.value = true
     clearTimeout(settleTimer)
-    settleTimer = setTimeout(() => { isScrolling.value = false; savePosition() }, 120)
+    settleTimer = setTimeout(savePosition, 120)
   }
-  const handleResize = () => { killGlide(); handleScroll() }
+  const handleResize = () => {
+    const target = glide.active ? glide.target : null
+    const pending = glide.pending
+    killGlide()
+    measureOffsets()
+    if (target !== null) {
+      glideTo(sectionTop(target))
+      glide.pending = pending
+    }
+    handleScroll()
+  }
 
   // Where a directional page turn should land. Sections taller than the viewport stay
   // freely readable inside; a page turn only happens once their edge has been reached,
@@ -176,7 +195,6 @@ export function useScroll() {
   }
   const finishGlide = () => {
     glide.active = false
-    isScrolling.value = false
     savePosition()
     // Continued input during a page turn queues exactly one more page, like the original.
     if (glide.pending) {
@@ -196,16 +214,42 @@ export function useScroll() {
     glide.active = true
     glide.from = from
     glide.to = destination
+    const target = sectionElements.findIndex((element, index) => Math.abs(sectionTop(index) - destination) < 2)
+    glide.target = target >= 0 ? target : null
     glide.lastY = from
     glide.start = performance.now()
     hasInteracted = true
-    isScrolling.value = true
     glide.frameId = requestAnimationFrame(glideStep)
     return true
   }
+  // Inside a section taller than the viewport, a page key glides one screen toward that
+  // section's edge instead of letting the browser jump to a spot between two sections.
+  const stepDestination = direction => {
+    const element = sectionElements[currentSection.value]
+    if (!element) return null
+    const rect = element.getBoundingClientRect()
+    if (rect.height <= window.innerHeight + 2) return null
+    const scrollY = window.scrollY
+    // Reading stops where a page turn would land on this section, or at its far edge.
+    const edge = direction === 'down' ? scrollY + rect.bottom - window.innerHeight : sectionTop(currentSection.value)
+    const step = direction === 'down' ? scrollY + window.innerHeight : scrollY - window.innerHeight
+    const top = direction === 'down' ? Math.min(step, edge) : Math.max(step, edge)
+    return Math.abs(top - scrollY) < 2 ? null : top
+  }
   const turn = direction => {
-    scrollDirection.value = direction
     const top = turnDestination(direction)
+    return top === null ? false : glideTo(top)
+  }
+  // A page key outside this composable (Space before any track is chosen): true when the
+  // key was claimed, so the caller can keep the browser's own scroll from also happening.
+  const turnPage = direction => {
+    if (!mounted || motionQuery.matches) return false
+    if (glide.active) {
+      glide.pending = direction
+      return true
+    }
+    takeControl()
+    const top = turnDestination(direction) ?? stepDestination(direction)
     return top === null ? false : glideTo(top)
   }
   // Reader input hands control over from any pending smooth navigation.
@@ -225,9 +269,20 @@ export function useScroll() {
   const handleWheel = event => {
     if (!mounted || event.defaultPrevented || event.ctrlKey || event.metaKey || event.altKey) return
     if (event.target.closest?.(textControls)) return
+    const direction = event.deltaY > 0 ? 'down' : 'up'
     if (Math.abs(event.deltaY) < Math.abs(event.deltaX)) return
     if (motionQuery.matches) return
-    const direction = event.deltaY > 0 ? 'down' : 'up'
+    // The open menu owns the wheel: it scrolls its own list and never turns the page
+    // behind it, and once the list ends the rest of the gesture is absorbed.
+    const nested = event.target.closest?.(nestedScrollers)
+    if (nested) {
+      const scrollable = nested.scrollHeight > nested.clientHeight + 1
+      const atEdge = direction === 'down'
+        ? nested.scrollTop + nested.clientHeight >= nested.scrollHeight - 1
+        : nested.scrollTop <= 0
+      if (!scrollable || atEdge) event.preventDefault()
+      return
+    }
     const now = performance.now()
     const continuing = now - lastWheelAt < gestureGapMs
     lastWheelAt = now
@@ -267,44 +322,69 @@ export function useScroll() {
 
   let touchStartY = null
   let touchHijacked = false
+  // A touch that lands while a page is turning holds the page instead of dragging
+  // against it, and queues the next page exactly like a wheel flick does.
+  let touchHolds = false
   let touchTarget = null
+  const resetTouch = () => {
+    touchStartY = null
+    touchHijacked = false
+    touchHolds = false
+  }
   const handleTouchStart = event => {
-    if (!mounted || glide.active) {
+    touchHijacked = false
+    touchHolds = false
+    // Pinch zoom and every other multi-finger gesture stay native.
+    if (!mounted || event.touches.length > 1) {
       touchStartY = null
       return
     }
     touchStartY = event.touches[0]?.clientY ?? null
-    touchHijacked = false
+    touchHolds = glide.active
     touchTarget = event.target
   }
   const handleTouchMove = event => {
     if (touchStartY === null || !mounted || motionQuery.matches) return
-    if (touchHijacked) {
-      event.preventDefault()
+    if (event.touches.length > 1) {
+      resetTouch()
       return
     }
-    if (glide.active) return
-    const delta = touchStartY - event.touches[0].clientY
-    if (Math.abs(delta) < 12) return
     if (touchTarget?.closest?.(textControls)) return
+    const nested = touchTarget?.closest?.(nestedScrollers)
+    if (nested) {
+      // A list that fits holds the gesture instead of passing it to the page underneath.
+      const scrollable = nested.scrollHeight > nested.clientHeight + 1
+      if (!scrollable && event.cancelable) event.preventDefault()
+      return
+    }
+    const delta = touchStartY - event.touches[0].clientY
+    if (touchHolds) {
+      if (event.cancelable) event.preventDefault()
+      return
+    }
+    if (touchHijacked) {
+      // Once the browser has committed to its own scroll the event is no longer
+      // cancelable; the turn is then decided at touchend.
+      if (event.cancelable) event.preventDefault()
+      return
+    }
+    if (Math.abs(delta) < 12) return
     const direction = delta > 0 ? 'down' : 'up'
     if (turnDestination(direction) === null) return
-    event.preventDefault()
+    if (event.cancelable) event.preventDefault()
     touchHijacked = true
   }
   const handleTouchEnd = event => {
     if (touchStartY === null || !mounted) {
-      touchStartY = null
-      touchHijacked = false
+      resetTouch()
       return
     }
     const startY = touchStartY
     const endY = event.changedTouches[0]?.clientY ?? startY
     const delta = startY - endY
-    const hijacked = touchHijacked
-    touchStartY = null
-    touchHijacked = false
-    if (!hijacked || Math.abs(delta) < 50 || motionQuery.matches) return
+    const claimed = touchHijacked || touchHolds
+    resetTouch()
+    if (!claimed || Math.abs(delta) < 50 || motionQuery.matches) return
     const direction = delta > 0 ? 'down' : 'up'
     if (glide.active) {
       glide.pending = direction
@@ -317,7 +397,7 @@ export function useScroll() {
   const handleKeydown = event => {
     if (!mounted || event.defaultPrevented || event.ctrlKey || event.metaKey || event.altKey) return
     if (!pageKeys.includes(event.key)) return
-    if (event.target.closest?.(keyControls)) return
+    if (event.target.closest?.(keyControls) || event.target.closest?.(nestedScrollers)) return
     if (motionQuery.matches) return
     const direction = event.key === 'ArrowDown' || event.key === 'PageDown' ? 'down' : 'up'
     if (glide.active) {
@@ -326,7 +406,7 @@ export function useScroll() {
       return
     }
     takeControl()
-    const top = turnDestination(direction)
+    const top = turnDestination(direction) ?? stepDestination(direction)
     if (top === null) return
     event.preventDefault()
     glideTo(top)
@@ -340,7 +420,6 @@ export function useScroll() {
     // Freeze the outgoing entry before pushState can associate a pending animation with it.
     stopScroll()
     savePosition()
-    scrollDirection.value = index > currentSection.value ? 'down' : 'up'
     const hash = `#${siteSections[index].id}`
     if (options.history !== false && window.location.hash !== hash) registerEntry(index, true, hash)
     else if (currentEntry) currentEntry.target = index
@@ -362,10 +441,12 @@ export function useScroll() {
   }
   const followHash = () => {
     const index = hashIndex()
-    if (index >= 0) scrollToSection(index, { behavior: 'instant', focus: false, history: false })
+    if (index >= 0) scrollToSection(index, { focus: false, history: false })
   }
   const restoreEntry = () => {
     killGlide()
+    // A traversal that lands before the previous one finished replaces its frame chain.
+    cancelHistoryFrame()
     const entry = currentEntry
     const left = entry.left
     const top = entry.target === null ? entry.top : sectionTop(entry.target)
@@ -413,6 +494,7 @@ export function useScroll() {
 
   onMounted(() => {
     sectionElements = siteSections.map(section => document.getElementById(section.id)).filter(Boolean)
+    measureOffsets()
     motionQuery = window.matchMedia('(prefers-reduced-motion: reduce)')
     mounted = true
     previousRestoration = window.history.scrollRestoration
@@ -424,6 +506,7 @@ export function useScroll() {
     window.addEventListener('touchstart', handleTouchStart, { passive: true })
     window.addEventListener('touchmove', handleTouchMove, { passive: false })
     window.addEventListener('touchend', handleTouchEnd, { passive: true })
+    window.addEventListener('touchcancel', resetTouch, { passive: true })
     window.addEventListener('keydown', handleKeydown)
     window.addEventListener('popstate', handlePopstate)
     window.addEventListener('hashchange', handleHashchange)
@@ -444,10 +527,11 @@ export function useScroll() {
     window.removeEventListener('touchstart', handleTouchStart)
     window.removeEventListener('touchmove', handleTouchMove)
     window.removeEventListener('touchend', handleTouchEnd)
+    window.removeEventListener('touchcancel', resetTouch)
     window.removeEventListener('keydown', handleKeydown)
     window.removeEventListener('popstate', handlePopstate)
     window.removeEventListener('hashchange', handleHashchange)
     window.removeEventListener('load', followInitialHash)
   })
-  return { currentSection, scrollToSection, isScrolling, scrollDirection, isAtTop, isAtBottom }
+  return { currentSection, scrollToSection, turnPage }
 }

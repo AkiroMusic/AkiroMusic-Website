@@ -7,7 +7,10 @@ export async function verifyVisualBehavior(page, origin) {
   await page.evaluate(() => document.fonts.ready)
   await page.mouse.move(0, 0)
   const featured = page.getByRole('figure', { name: 'Selected releases', exact: true })
-  await featured.getByRole('link', { name: 'Explore Memories in Motion and more music', exact: true }).waitFor({ state: 'visible', timeout: 8500 })
+  // Rotation only starts once the page has loaded, then waits six seconds.
+  await featured.getByRole('link', { name: 'Explore Memories in Motion and more music', exact: true }).waitFor({ state: 'visible', timeout: 15000 })
+  // Caption text crossfades a beat behind the cover; wait for it to name the same release.
+  await page.waitForFunction(() => document.querySelector('.artwork-caption')?.textContent.includes('Soul Notes Records'))
   assert.equal(await featured.getByRole('img', { name: 'Memories in Motion cover artwork', exact: true }).count(), 1)
   assert.ok((await featured.textContent()).includes('Soul Notes Records'))
   assert.equal(await page.evaluate(() => performance.getEntriesByType('resource').filter(entry => new URL(entry.name).pathname.startsWith('/music/')).length), 0)
@@ -25,16 +28,19 @@ export async function verifyVisualBehavior(page, origin) {
   await featured.getByRole('button', { name: 'Show Nothing but You and Me', exact: true }).click()
   await featured.getByRole('link', { name: 'Explore Nothing but You and Me and more music', exact: true }).waitFor()
   assert.equal(await featured.getByRole('button', { name: 'Show Nothing but You and Me', exact: true }).getAttribute('aria-pressed'), 'true')
+  // The cover crossfades; once it settles exactly one decoded cover remains mounted.
+  await page.waitForFunction(() => document.querySelectorAll('.artwork-frame img').length === 1)
   assert.equal(await featured.getByRole('img').count(), 1, 'A previous cover remains mounted after rotation')
   const firstFrameVisible = await featured.getByRole('img').evaluate(image => {
+    const visible = Number(getComputedStyle(image).opacity) > 0.95 && image.complete && image.naturalWidth > 0
     const animations = image.getAnimations()
     for (const animation of animations) { animation.pause(); animation.currentTime = 0 }
-    const visible = Number(getComputedStyle(image).opacity) > 0.95 && image.complete && image.naturalWidth > 0
+    const stillVisible = Number(getComputedStyle(image).opacity) > 0.95 && image.complete && image.naturalWidth > 0
     for (const animation of animations) animation.finish()
-    return visible
+    return visible && stillVisible
   })
-  assert.equal(firstFrameVisible, true, 'The featured cover is hidden at its first animation frame')
-  console.log('PASS Release rotation keeps one decoded cover visible even at animation frame zero')
+  assert.equal(firstFrameVisible, true, 'The settled featured cover is hidden or undecoded')
+  console.log('PASS Release rotation keeps one decoded cover visible after the crossfade')
   assert.equal(await featured.getByRole('button', { name: 'Resume release rotation', exact: true }).count(), 1)
   await featured.getByRole('button', { name: 'Resume release rotation', exact: true }).click()
   await page.getByRole('link', { name: 'Meet AkiroMusic', exact: true }).focus()

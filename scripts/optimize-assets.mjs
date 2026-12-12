@@ -1,6 +1,6 @@
 import { execFile } from 'node:child_process';
 import { createHash } from 'node:crypto';
-import { mkdir, mkdtemp, readFile, rm, stat } from 'node:fs/promises';
+import { mkdir, mkdtemp, readFile, rm, stat, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -19,8 +19,11 @@ const { values: options } = parseArgs({
 });
 const execute = promisify(execFile);
 const publicDirectory = fileURLToPath(new URL('../public/', import.meta.url));
+// Supplied originals live outside public/: nothing here is published, only its derivatives.
+const assetsDirectory = fileURLToPath(new URL('../assets/', import.meta.url));
 const optimizedDirectory = path.join(publicDirectory, 'img', 'optimized');
 const input = (relativePath) => path.join(publicDirectory, relativePath);
+const original = (relativePath) => path.join(assetsDirectory, relativePath);
 const fonts = {
   inter: input('fonts/inter-latin.woff2'),
   playfair: input('fonts/playfair-display-latin.woff2'),
@@ -138,7 +141,7 @@ async function report(relativePath, expectedWidth, expectedHeight) {
 }
 
 async function generateImage(job) {
-  const sourcePath = input(originals[job.source]);
+  const sourcePath = original(originals[job.source]);
   const metadata = await sharp(sourcePath).metadata();
   const oriented = metadata.autoOrient ?? metadata;
   const width = Math.min(job.width, oriented.width);
@@ -192,7 +195,7 @@ async function generateOpenGraph(renderFonts) {
     '<span foreground="#d9d1c3" weight="400">Software Engineer &amp;\nElectronic Music Producer</span>',
     'Inter 27', renderFonts.inter, 690,
   );
-  const avatar = await sharp(input(originals.avatar))
+  const avatar = await sharp(original(originals.avatar))
     .rotate()
     .resize({ width: 300, height: 300, fit: 'cover', withoutEnlargement: true })
     .toColourspace('srgb')
@@ -205,16 +208,42 @@ async function generateOpenGraph(renderFonts) {
       { input: avatar, left: 816, top: 165 },
     ])
     .toColourspace('srgb')
-    .webp({ quality: 90, effort: 6, smartSubsample: true })
-    .toFile(input('og-image.webp'));
-  await report('og-image.webp', width, height);
+    // JPEG, not WebP: every link-preview crawler can read it.
+    .jpeg({ quality: 88, mozjpeg: true, chromaSubsampling: '4:4:4' })
+    .toFile(input('og-image.jpg'));
+  await report('og-image.jpg', width, height);
+}
+
+// Browsers and crawlers still ask for /favicon.ico by default. An ICO may carry a PNG.
+async function generateFaviconIco() {
+  const png = await sharp(original(originals.avatar))
+    .rotate()
+    .resize({ width: 32, height: 32, fit: 'cover' })
+    .toColourspace('srgb')
+    .png({ compressionLevel: 9 })
+    .toBuffer();
+  const header = Buffer.alloc(6);
+  header.writeUInt16LE(0, 0);
+  header.writeUInt16LE(1, 2);
+  header.writeUInt16LE(1, 4);
+  const entry = Buffer.alloc(16);
+  entry[0] = 32;
+  entry[1] = 32;
+  entry.writeUInt16LE(1, 4);
+  entry.writeUInt16LE(32, 6);
+  entry.writeUInt32LE(png.length, 8);
+  entry.writeUInt32LE(6 + 16, 12);
+  const filePath = input('favicon.ico');
+  await writeFile(filePath, Buffer.concat([header, entry, png]));
+  reports.push({ path: filePath, width: 32, height: 32, format: 'ico', bytes: (await stat(filePath)).size });
 }
 
 async function main() {
   if (options.help) {
     console.log('npm run assets -- [--backgrounds-only | --brand-only] [--proxy URL] [--render-font-dir DIRECTORY]');
-    console.log('--brand-only generates the subdued Trackform emblem from the bundled source without network access.');
-    console.log('--backgrounds-only generates the eight section backgrounds locally without downloading fonts or rendering the OG image.');
+    console.log('Originals are read from assets/ (never published); derivatives are written to public/.');
+    console.log('--brand-only generates the subdued Trackform emblem from the local private source without network access.');
+    console.log('--backgrounds-only generates eight non-Home background files and favicon.ico locally without downloading fonts or rendering the OG image.');
     console.log('Downloads pinned official TTF files into a new temporary directory for OG rendering, then removes that directory.');
     console.log('--render-font-dir uses existing verified Inter.ttf and PlayfairDisplay.ttf files without downloading.');
     return;
@@ -225,9 +254,9 @@ async function main() {
     return;
   }
   const preservedPaths = [
-    ...Object.values(originals).map(input),
-    input('fonts/cursors/pointer.cur'),
-    input('fonts/cursors/dorcandy.cur'),
+    ...Object.values(originals).map(original),
+    original('fonts/cursors/pointer.cur'),
+    original('fonts/cursors/dorcandy.cur'),
   ];
   const hashes = await Promise.all(preservedPaths.map(digest));
   let renderResources;
@@ -235,6 +264,7 @@ async function main() {
     await mkdir(optimizedDirectory, { recursive: true });
     if (options['backgrounds-only']) {
       for (const job of backgroundImageJobs) await generateImage(job);
+      await generateFaviconIco();
     } else {
       await generateTrackformMark();
       for (const fontPath of Object.values(fonts)) {
@@ -245,6 +275,7 @@ async function main() {
       }
       renderResources = await prepareRenderFonts();
       for (const job of [...imageJobs, ...backgroundImageJobs]) await generateImage(job);
+      await generateFaviconIco();
       await generateOpenGraph(renderResources.fonts);
     }
   } finally {

@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en" data-zcode-design>
+<html lang="en">
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
@@ -8,13 +8,30 @@
     <meta name="color-scheme" content="dark" />
     <meta name="author" content="AkiroMusic" />
     <link rel="canonical" href="https://akiromusic.com/" />
+    <link rel="icon" href="/favicon.ico" sizes="any" />
     <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32.png" />
     <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png" />
+    <!-- The page is dark: this keeps the very first frame dark before any stylesheet arrives. -->
+    <style>
+      html { background-color: #101014; color-scheme: dark; }
+      body { margin: 0; background-color: #101014; }
+    </style>
     <link rel="preload" href="/fonts/inter-latin.woff2" as="font" type="font/woff2" crossorigin />
     <link rel="preload" href="/fonts/playfair-display-latin.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="preload" href="/fonts/playfair-display-italic-latin.woff2" as="font" type="font/woff2" crossorigin />
+    <!-- The first release cover is the largest paint on the first screen. -->
+    <link
+      rel="preload"
+      as="image"
+      href="/img/optimized/progressive-therapy-640.webp"
+      imagesrcset="/img/optimized/progressive-therapy-320.webp 320w, /img/optimized/progressive-therapy-640.webp 640w"
+      imagesizes="(max-width: 600px) 260px, (max-width: 900px) 320px, 360px"
+      fetchpriority="high"
+    />
     <meta property="og:title" content="AkiroMusic — Code & Sound" />
     <meta property="og:description" content="Software engineer. Electronic music producer. Discover the music, projects, and person behind AkiroMusic." />
-    <meta property="og:image" content="https://akiromusic.com/og-image.webp" />
+    <meta property="og:image" content="https://akiromusic.com/og-image.jpg" />
+    <meta property="og:image:type" content="image/jpeg" />
     <meta property="og:image:width" content="1200" />
     <meta property="og:image:height" content="630" />
     <meta property="og:image:alt" content="AkiroMusic — Software Engineer & Electronic Music Producer" />
@@ -24,7 +41,7 @@
     <meta name="twitter:card" content="summary_large_image" />
     <meta name="twitter:title" content="AkiroMusic — Code & Sound" />
     <meta name="twitter:description" content="Software engineer and electronic music producer. A life between code and sound." />
-    <meta name="twitter:image" content="https://akiromusic.com/og-image.webp" />
+    <meta name="twitter:image" content="https://akiromusic.com/og-image.jpg" />
     <meta name="twitter:image:alt" content="AkiroMusic — Software Engineer & Electronic Music Producer" />
     <title>AkiroMusic — Code & Sound</title>
     <script type="application/ld+json">

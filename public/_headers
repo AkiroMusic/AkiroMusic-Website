@@ -1,0 +1,33 @@
+# Netlify reads this file from the deploy root and applies the headers below.
+# Hashed build output never changes under the same URL, so it can be cached for a year.
+/assets/*
+  Cache-Control: public, max-age=31536000, immutable
+
+# Fonts, images and audio keep readable names, so they revalidate within a week instead.
+/fonts/*
+  Cache-Control: public, max-age=604800
+
+/img/*
+  Cache-Control: public, max-age=604800
+
+/music/*
+  Cache-Control: public, max-age=604800
+
+# HTML must stay fresh: a new deploy changes the hashed asset names it points at.
+/
+  Cache-Control: public, max-age=0, must-revalidate
+/index.html
+  Cache-Control: public, max-age=0, must-revalidate
+
+/favicon-32.png
+  Cache-Control: public, max-age=604800
+/apple-touch-icon.png
+  Cache-Control: public, max-age=604800
+/og-image.jpg
+  Cache-Control: public, max-age=604800
+
+# Baseline hardening; no behaviour depends on it.
+/*
+  X-Content-Type-Options: nosniff
+  Referrer-Policy: strict-origin-when-cross-origin
+  X-Frame-Options: SAMEORIGIN

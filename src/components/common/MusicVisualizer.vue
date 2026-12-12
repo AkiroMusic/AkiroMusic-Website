@@ -14,7 +14,7 @@ const props = defineProps({
   type: {
     type: String,
     default: 'bars',
-    validator: (v) => ['bars', 'wave', 'circle'].includes(v)
+    validator: (v) => ['bars', 'circle'].includes(v)
   },
   audioData: {
     type: Uint8Array,
@@ -68,6 +68,8 @@ let renderContext = null
 let canvasWidth = 0
 let canvasHeight = 0
 let canvasDpr = 0
+// The centre glow only changes with the canvas size or the colours, so it is built once.
+let centerGradient = null
 
 const SMOOTHING = 0.15
 
@@ -107,6 +109,7 @@ function resizeCanvas() {
   canvasWidth = width
   canvasHeight = height
   canvasDpr = dpr
+  centerGradient = null
   canvas.width = Math.round(width * dpr)
   canvas.height = Math.round(height * dpr)
   renderContext.setTransform(dpr, 0, 0, dpr, 0, 0)
@@ -145,53 +148,6 @@ function drawBars(ctx, primaryRgb, secondaryRgb) {
   }
 }
 
-function drawWave(ctx, primaryRgb, secondaryRgb) {
-  const w = canvasWidth
-  const h = canvasHeight
-  const count = smoothedHeights.length
-  if (count === 0) return
-
-  const centerY = h / 2
-  const amplitude = Math.min(h * 0.42 * props.sensitivity, h * 0.85)
-
-  ctx.clearRect(0, 0, w, h)
-
-  // Filled shape
-  const fillGrad = ctx.createLinearGradient(0, centerY - amplitude, 0, centerY + amplitude)
-  fillGrad.addColorStop(0, `rgba(${secondaryRgb.join(',')},0.6)`)
-  fillGrad.addColorStop(0.35, `rgba(${primaryRgb.join(',')},0.35)`)
-  fillGrad.addColorStop(1, `rgba(${primaryRgb.join(',')},0.0)`)
-
-  ctx.beginPath()
-  ctx.moveTo(0, centerY)
-
-  for (let i = 0; i < count; i++) {
-    const x = (i / Math.max(1, count - 1)) * w
-    const offset = (smoothedHeights[i] - 0.5) * amplitude
-    ctx.lineTo(x, centerY + offset)
-  }
-
-  ctx.lineTo(w, centerY)
-  ctx.closePath()
-  ctx.fillStyle = fillGrad
-  ctx.fill()
-
-  // Stroke on top edge
-  ctx.beginPath()
-  for (let i = 0; i < count; i++) {
-    const x = (i / Math.max(1, count - 1)) * w
-    const offset = (smoothedHeights[i] - 0.5) * amplitude
-    if (i === 0) {
-      ctx.moveTo(x, centerY + offset)
-    } else {
-      ctx.lineTo(x, centerY + offset)
-    }
-  }
-  ctx.strokeStyle = props.color
-  ctx.lineWidth = 2
-  ctx.stroke()
-}
-
 function drawCircle(ctx, primaryRgb, secondaryRgb) {
   const w = canvasWidth
   const h = canvasHeight
@@ -205,11 +161,13 @@ function drawCircle(ctx, primaryRgb, secondaryRgb) {
 
   ctx.clearRect(0, 0, w, h)
 
-  // Subtle center glow
-  const centerGrad = ctx.createRadialGradient(cx, cy, 0, cx, cy, baseRadius)
-  centerGrad.addColorStop(0, `rgba(${primaryRgb.join(',')},0.07)`)
-  centerGrad.addColorStop(1, `rgba(${primaryRgb.join(',')},0.0)`)
-  ctx.fillStyle = centerGrad
+  // Subtle center glow, built once per canvas size and palette.
+  if (!centerGradient) {
+    centerGradient = ctx.createRadialGradient(cx, cy, 0, cx, cy, baseRadius)
+    centerGradient.addColorStop(0, `rgba(${primaryRgb.join(',')},0.07)`)
+    centerGradient.addColorStop(1, `rgba(${primaryRgb.join(',')},0.0)`)
+  }
+  ctx.fillStyle = centerGradient
   ctx.beginPath()
   ctx.arc(cx, cy, baseRadius, 0, Math.PI * 2)
   ctx.fill()
@@ -291,11 +249,10 @@ function drawFrame(animated) {
       smoothedHeights[i] += (target - smoothedHeights[i]) * SMOOTHING
     }
   } else {
-    smoothedHeights.fill(props.type === 'wave' ? 0.5 : 0)
+    smoothedHeights.fill(0)
   }
   switch (props.type) {
     case 'bars': drawBars(ctx, primaryRgb.value, secondaryRgb.value); break
-    case 'wave': drawWave(ctx, primaryRgb.value, secondaryRgb.value); break
     case 'circle': drawCircle(ctx, primaryRgb.value, secondaryRgb.value); break
   }
 }
@@ -342,6 +299,8 @@ watch([
   () => props.barCount, () => props.sensitivity, () => props.color,
   () => props.secondaryColor, () => props.audioData
 ], updateViewport, { flush: 'post' })
+
+watch([primaryRgb, secondaryRgb], () => { centerGradient = null })
 
 onMounted(() => {
   const canvas = canvasRef.value

@@ -1,16 +1,22 @@
 <template>
-  <figure ref="elementRef" class="hero-art" aria-label="Selected releases" :data-release="release.slug" :data-rotation-state="canRotate ? 'running' : 'paused'" @pointerenter="onPointerEnter" @pointerleave="hovered = false" @focusin="focused = true" @focusout="onFocusOut">
+  <figure ref="elementRef" class="hero-art reveal reveal-right reveal-delay-1" aria-label="Selected releases" :data-release="release.slug" :data-rotation-state="canRotate ? 'running' : 'paused'" @pointerenter="onPointerEnter" @pointerleave="hovered = false" @focusin="focused = true" @focusout="onFocusOut">
     <a class="artwork-link" href="#album" :aria-label="`Explore ${release.title} and more music`" @click="handleSectionLink($event, 2, navigate)">
       <div class="artwork-frame">
-        <img :key="release.slug" :src="release.cover" :srcset="release.coverSrcset" sizes="(max-width: 600px) 260px, (max-width: 900px) 320px, 360px" :alt="`${release.title} cover artwork`" width="640" height="640" :fetchpriority="index === releases.length - 1 ? 'high' : 'low'" decoding="async" />
+        <Transition name="cover">
+          <img :key="release.slug" :src="release.cover" :srcset="release.coverSrcset" sizes="(max-width: 600px) 260px, (max-width: 900px) 320px, 360px" :alt="`${release.title} cover artwork`" width="640" height="640" :fetchpriority="index === releases.length - 1 ? 'high' : 'low'" decoding="async" />
+        </Transition>
       </div>
     </a>
-    <figcaption class="artwork-caption" :aria-live="autoplay ? 'off' : 'polite'" aria-atomic="true">
-      <span class="artwork-eyebrow">Selected releases <span>{{ String(index + 1).padStart(2, '0') }} / 03</span></span>
-      <span class="artwork-name">{{ release.title }}</span>
-      <span class="artwork-label">{{ release.label }}</span>
+    <figcaption class="artwork-caption reveal reveal-delay-3" :aria-live="autoplay ? 'off' : 'polite'" aria-atomic="true">
+      <Transition name="caption" mode="out-in">
+        <div :key="release.slug" class="artwork-text">
+          <span class="artwork-eyebrow">Selected releases <span>{{ String(index + 1).padStart(2, '0') }} / {{ String(releases.length).padStart(2, '0') }}</span></span>
+          <span class="artwork-name">{{ release.title }}</span>
+          <span class="artwork-label">{{ release.label }}</span>
+        </div>
+      </Transition>
     </figcaption>
-    <div class="rotation-controls" aria-label="Release rotation controls">
+    <div class="rotation-controls reveal reveal-delay-4" aria-label="Release rotation controls">
       <div class="release-choices" aria-label="Choose a release">
         <button v-for="(item, itemIndex) in releases" :key="item.slug" type="button" class="release-choice" :aria-label="`Show ${item.title}`" :aria-pressed="index === itemIndex" @click="select(itemIndex)"><span></span></button>
       </div>
@@ -40,7 +46,10 @@ const hovered = ref(false)
 const focused = ref(false)
 const hidden = ref(true)
 const reducedMotion = ref(false)
-const canRotate = computed(() => autoplay.value && isInView.value && !hovered.value && !focused.value && !hidden.value && !reducedMotion.value)
+// Rotation waits for the page to finish loading: on a slow connection, swapping the cover
+// mid-load would restart the download and push the largest paint back by seconds.
+const pageLoaded = ref(typeof document === 'undefined' || document.readyState === 'complete')
+const canRotate = computed(() => autoplay.value && pageLoaded.value && isInView.value && !hovered.value && !focused.value && !hidden.value && !reducedMotion.value)
 let timer
 let motionQuery
 let imageRequest = 0
@@ -97,6 +106,10 @@ function syncVisibility() {
   hidden.value = document.hidden
 }
 
+function markPageLoaded() {
+  pageLoaded.value = true
+}
+
 function syncMotion() {
   reducedMotion.value = motionQuery.matches
   if (reducedMotion.value) autoplay.value = false
@@ -109,6 +122,7 @@ onMounted(() => {
   syncVisibility()
   motionQuery.addEventListener('change', syncMotion)
   document.addEventListener('visibilitychange', syncVisibility)
+  if (!pageLoaded.value) window.addEventListener('load', markPageLoaded, { once: true })
 })
 onUnmounted(() => {
   unmounted = true
@@ -116,6 +130,7 @@ onUnmounted(() => {
   clearTimer()
   motionQuery?.removeEventListener('change', syncMotion)
   document.removeEventListener('visibilitychange', syncVisibility)
+  window.removeEventListener('load', markPageLoaded)
 })
 </script>
 
@@ -157,7 +172,7 @@ onUnmounted(() => {
   position: relative;
   padding: 10px;
   aspect-ratio: 1;
-  background: #dad1bf;
+  background: linear-gradient(145deg, #232019, #16151a);
   border: 1px solid rgba(244, 240, 232, 0.3);
   box-shadow: var(--shadow-lg);
 }
@@ -168,15 +183,37 @@ onUnmounted(() => {
   object-fit: cover;
 }
 
-@keyframes coverReveal {
-  from { transform: scale(1.015); }
-  to { transform: scale(1); }
+/* Cover and caption trade places instead of cutting: a hard swap at six seconds reads as a glitch. */
+.cover-enter-active,
+.cover-leave-active {
+  transition: opacity 320ms ease;
 }
 
-@media (prefers-reduced-motion: no-preference) {
-  .artwork-frame img {
-    animation: coverReveal 450ms ease-out both;
-  }
+.cover-leave-active {
+  position: absolute;
+  inset: 10px;
+  width: auto;
+  height: auto;
+}
+
+.cover-enter-from,
+.cover-leave-to {
+  opacity: 0;
+}
+
+.caption-enter-active,
+.caption-leave-active {
+  transition: opacity 160ms ease, transform 160ms var(--transition-ease-out);
+}
+
+.caption-enter-from {
+  opacity: 0;
+  transform: translateY(4px);
+}
+
+.caption-leave-to {
+  opacity: 0;
+  transform: translateY(-4px);
 }
 
 .artwork-caption {
@@ -188,6 +225,12 @@ onUnmounted(() => {
   border: 1px solid var(--glass-border);
   border-radius: var(--radius-md);
   background: var(--glass-bg);
+}
+
+.artwork-text {
+  display: grid;
+  gap: 6px;
+  align-content: start;
 }
 
 .artwork-eyebrow {
@@ -276,6 +319,15 @@ onUnmounted(() => {
   .hero-art {
     justify-self: center;
     max-width: 320px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .cover-enter-active,
+  .cover-leave-active,
+  .caption-enter-active,
+  .caption-leave-active {
+    transition: none;
   }
 }
 

@@ -10,8 +10,6 @@
         <p class="section-copy">Warm melodies, wide-open atmospheres,<br class="music-heading-break" /> and stories told through sound.</p>
       </div>
 
-      <p v-if="playbackError" class="playback-error" role="alert">{{ playbackError }}</p>
-
       <div class="releases-grid">
         <article v-for="(release, index) in releases" :key="release.slug" class="release-card glass-panel glass-record reveal" :class="{ ['reveal-delay-' + (index + 1)]: true, 'is-playing': isTrackPlaying(release) }" :aria-labelledby="'release-' + release.slug">
           <a :href="release.url" class="release-artwork" target="_blank" rel="noopener noreferrer" :aria-label="'Listen to ' + release.title + ' on NetEase Cloud Music'">
@@ -31,6 +29,8 @@
               </button>
               <a class="release-stream" :href="release.url" target="_blank" rel="noopener noreferrer" :aria-label="'Stream ' + release.title + ' on NetEase Cloud Music'">Stream <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M7 17L17 7M7 7h10v10" /></svg></a>
             </div>
+            <!-- A failure is reported where the visitor pressed, not at the top of the section. -->
+            <p v-if="failedFile === release.audioFile && playbackError" class="release-error" role="alert">{{ playbackError }}</p>
             <details class="release-story">
               <summary>Behind the track</summary>
               <p>{{ release.description }}</p>
@@ -49,12 +49,18 @@ import { useSurfaceMotion } from '../../composables/useSurfaceMotion'
 import { releases } from '../../data/site'
 import SectionBackdrop from '../common/SectionBackdrop.vue'
 
-const { elementRef, hasEntered, isInView, isActive } = useInView({ triggerOnce: false })
+const { elementRef, isInView, isActive } = useInView({ triggerOnce: false })
 useSurfaceMotion(elementRef, isInView)
 const audio = inject('audio')
 const pendingFile = ref('')
+const localFailedFile = ref('')
 const localError = ref('')
 const playbackError = computed(() => localError.value || audio.error?.value || '')
+const failedFile = computed(() => {
+  if (!playbackError.value) return ''
+  const url = audio.failedTrack?.value?.url || audio.currentTrackUrl?.value || ''
+  return localFailedFile.value || releases.find(release => url.endsWith('/' + release.audioFile))?.audioFile || ''
+})
 let requestVersion = 0
 
 const isCurrentTrack = release => audio.currentTrackUrl?.value?.endsWith('/' + release.audioFile)
@@ -64,6 +70,7 @@ async function playAlbum(release) {
   if (pendingFile.value === release.audioFile) return
   const request = ++requestVersion
   localError.value = ''
+  localFailedFile.value = ''
   try {
     audio.initAudio()
     if (isCurrentTrack(release) && !audio.error?.value) {
@@ -71,12 +78,21 @@ async function playAlbum(release) {
       return
     }
     pendingFile.value = release.audioFile
-    const loaded = await audio.loadTrack('/music/' + release.audioFile)
-    if (request !== requestVersion || !loaded) return
+    // Name the track before it loads, so a failure can still explain itself in the player.
+    const loading = audio.loadTrack('/music/' + release.audioFile)
     audio._setTrackInfo?.({ title: release.title, artist: release.label, cover: release.cover })
-    await audio.play()
+    const loaded = await loading
+    if (request !== requestVersion) return
+    if (!loaded) {
+      localFailedFile.value = release.audioFile
+      return
+    }
+    if (!await audio.play()) localFailedFile.value = release.audioFile
   } catch {
-    if (request === requestVersion) localError.value = 'This track could not be played. Please try again or use the streaming link.'
+    if (request === requestVersion) {
+      localFailedFile.value = release.audioFile
+      localError.value = 'This track could not be played. Please try again or use the streaming link.'
+    }
   } finally {
     if (request === requestVersion) pendingFile.value = ''
   }
@@ -89,15 +105,23 @@ function changeTrack(direction) {
 }
 const handlePrev = () => changeTrack(-1)
 const handleNext = () => changeTrack(1)
+// The mini player offers a retry after a failed load.
+const handleRetry = () => {
+  const failedUrl = audio.failedTrack?.value?.url || ''
+  const release = releases.find(item => failedUrl.endsWith('/' + item.audioFile))
+  if (release) void playAlbum(release)
+}
 
 onMounted(() => {
   window.addEventListener('audio-prev', handlePrev)
   window.addEventListener('audio-next', handleNext)
+  window.addEventListener('audio-retry', handleRetry)
 })
 onUnmounted(() => {
   requestVersion++
   window.removeEventListener('audio-prev', handlePrev)
   window.removeEventListener('audio-next', handleNext)
+  window.removeEventListener('audio-retry', handleRetry)
 })
 </script>
 
@@ -138,13 +162,30 @@ onUnmounted(() => {
   transition: border-color 220ms ease, box-shadow 220ms ease;
 }
 
-.release-card:hover {
-  border-color: rgba(232, 187, 100, 0.3);
-  box-shadow: var(--shadow-sm), 0 0 22px rgba(232, 187, 100, 0.07);
+@media (hover: hover) and (pointer: fine) {
+  .release-card:hover {
+    border-color: rgba(232, 187, 100, 0.3);
+    box-shadow: var(--shadow-sm), 0 0 22px rgba(232, 187, 100, 0.07);
+  }
+
+  .release-card:hover .release-artwork img {
+    transform: scale(1.045);
+  }
+
+  .release-artwork:hover img {
+    transform: scale(1.035);
+  }
 }
 
-.release-card:hover .release-artwork img {
-  transform: scale(1.045);
+/* On a touch screen the press itself is the feedback; no state is left behind. */
+@media (hover: none) {
+  .release-card:active {
+    border-color: rgba(232, 187, 100, 0.3);
+  }
+
+  .release-artwork:active img {
+    transform: scale(1.03);
+  }
 }
 
 .release-artwork {
@@ -161,10 +202,6 @@ onUnmounted(() => {
   height: 100%;
   object-fit: cover;
   transition: transform 450ms var(--transition-ease-out);
-}
-
-.release-artwork:hover img {
-  transform: scale(1.035);
 }
 
 .artwork-open {
@@ -235,11 +272,18 @@ onUnmounted(() => {
   border-color: rgba(244, 240, 232, 0.3);
 }
 
-.release-play:hover,
 .release-play.is-active {
   background: var(--color-accent);
   border-color: var(--color-accent);
   color: #21180b;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .release-play:hover {
+    background: var(--color-accent);
+    border-color: var(--color-accent);
+    color: #21180b;
+  }
 }
 
 .release-play:disabled {
@@ -280,13 +324,14 @@ onUnmounted(() => {
   line-height: 1.8;
 }
 
-.playback-error {
-  margin-bottom: 28px;
-  padding: 16px 20px;
+.release-error {
+  margin-top: 14px;
+  padding: 12px 14px;
   border: 1px solid var(--color-danger);
   border-radius: var(--radius-md);
   color: var(--color-danger);
-  font-size: var(--font-size-small);
+  font-size: var(--font-size-xs);
+  line-height: 1.6;
 }
 
 @media (max-width: 1024px) {

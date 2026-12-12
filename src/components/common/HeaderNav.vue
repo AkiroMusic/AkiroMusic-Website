@@ -1,7 +1,7 @@
 <template>
-  <header ref="headerElement" class="header-nav">
+  <header ref="headerElement" class="header-nav" @keydown="handleMenuKeydown">
     <div class="header-content section-shell">
-      <a class="logo" href="#home" @click="closeMenu">
+      <a class="logo" href="#home" @click="handleSectionLink($event, 0, navigate)">
         <img
           src="/img/optimized/akiro-160.webp"
           alt=""
@@ -40,6 +40,7 @@
 
       <nav
         id="header-navigation"
+        ref="navElement"
         class="nav-links"
         :class="{ 'is-open': menuOpen }"
         aria-label="Main navigation"
@@ -61,7 +62,7 @@
 </template>
 
 <script setup>
-import { onBeforeUnmount, onMounted, ref, watch } from 'vue'
+import { nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { sections } from '../../data/site.js'
 import { handleSectionLink } from '../../utils/navigation.js'
 
@@ -76,6 +77,7 @@ const emit = defineEmits(['navigate'])
 const menuOpen = ref(false)
 const menuTrigger = ref(null)
 const headerElement = ref(null)
+const navElement = ref(null)
 let desktopMedia = null
 
 function closeMenu() {
@@ -85,6 +87,29 @@ function closeMenu() {
 function navigate(index) {
   closeMenu()
   emit('navigate', index)
+}
+
+// The open menu covers the page, so keyboard focus starts inside it and stays within
+// the header until the menu is closed.
+watch(menuOpen, async open => {
+  if (!open) return
+  await nextTick()
+  navElement.value?.querySelector('a')?.focus()
+})
+
+function handleMenuKeydown(event) {
+  if (event.key !== 'Tab' || !menuOpen.value) return
+  const links = navElement.value?.querySelectorAll('a')
+  if (!links?.length) return
+  const first = headerElement.value?.querySelector('.logo')
+  const last = links[links.length - 1]
+  if (event.shiftKey && document.activeElement === first) {
+    event.preventDefault()
+    last.focus()
+  } else if (!event.shiftKey && document.activeElement === last) {
+    event.preventDefault()
+    first?.focus()
+  }
 }
 
 function handleEscape(event) {
@@ -97,7 +122,12 @@ function handleEscape(event) {
 
 function handleOutsidePointer(event) {
   if (menuOpen.value && !headerElement.value?.contains(event.target)) {
+    const hadMenuFocus = navElement.value?.contains(document.activeElement)
     closeMenu()
+    if (hadMenuFocus && !event.target.closest?.('a, button, input, textarea, select, [tabindex], [contenteditable]')) {
+      event.preventDefault()
+      menuTrigger.value?.focus({ preventScroll: true })
+    }
   }
 }
 
@@ -290,6 +320,15 @@ onBeforeUnmount(() => {
 @media (prefers-reduced-motion: reduce) {
   .nav-link {
     transition: none;
+  }
+}
+
+/* Visitors who ask for less transparency get a solid bar instead of a blurred one. */
+@media (prefers-reduced-transparency: reduce) {
+  .header-nav {
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+    background: rgba(12, 12, 16, 0.97);
   }
 }
 </style>

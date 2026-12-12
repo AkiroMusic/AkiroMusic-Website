@@ -23,7 +23,7 @@
       </div>
 
       <div class="about-focus-grid">
-        <a class="focus-panel glass-panel glass-warm music-panel reveal reveal-left reveal-delay-2" href="#album">
+        <a class="focus-panel glass-panel glass-warm music-panel reveal reveal-left reveal-delay-2" href="#album" @click="handleSectionLink($event, albumIndex, emitNavigate)">
           <div class="focus-heading">
             <span class="focus-icon" data-motion-item><AppIcon name="music-note" :size="32" /></span>
             <div><p class="focus-label">Electronic music production</p><h3>Music</h3></div>
@@ -56,13 +56,17 @@
 <script setup>
 import { useInView } from '../../composables/useInView'
 import { useSurfaceMotion } from '../../composables/useSurfaceMotion'
-import { platforms } from '../../data/site'
+import { platforms, sections } from '../../data/site'
+import { handleSectionLink } from '../../utils/navigation.js'
 import AppIcon from '../common/AppIcon.vue'
 import SectionBackdrop from '../common/SectionBackdrop.vue'
 
-const { elementRef, hasEntered, isInView, isActive } = useInView({ triggerOnce: false })
+const emit = defineEmits(['navigate'])
+const { elementRef, isInView, isActive } = useInView({ triggerOnce: false })
 useSurfaceMotion(elementRef, isInView)
 const githubUrl = platforms.find(platform => platform.name === 'GitHub').url
+const albumIndex = sections.findIndex(section => section.id === 'album')
+const emitNavigate = index => emit('navigate', index)
 </script>
 
 <style scoped>
@@ -88,6 +92,8 @@ const githubUrl = platforms.find(platform => platform.name === 'GitHub').url
   -webkit-mask: radial-gradient(farthest-side, transparent calc(100% - 3px), #000 calc(100% - 3px));
   mask: radial-gradient(farthest-side, transparent calc(100% - 3px), #000 calc(100% - 3px));
   transition: transform 800ms cubic-bezier(0.4, 0, 0.2, 1);
+  /* The ring must not cover the portrait from the pointer, or its hover never fires. */
+  pointer-events: none;
 }
 .avatar-img {
   width: 100%;
@@ -114,6 +120,10 @@ const githubUrl = platforms.find(platform => platform.name === 'GitHub').url
   display: inline-flex;
   align-items: center;
   gap: 7px;
+  /* Padding with matching negative margins keeps the line height while giving the
+     inline link a 44px touch target. */
+  padding-block: 8px;
+  margin-block: -8px;
   vertical-align: middle;
   color: var(--color-accent-bright);
   text-decoration-color: var(--color-accent);
@@ -161,6 +171,10 @@ const githubUrl = platforms.find(platform => platform.name === 'GitHub').url
   .avatar-tilt:hover { transform: perspective(800px) rotateY(5deg) rotateX(-3deg); }
   .avatar-ring:hover::after { transform: rotate(360deg); }
   .avatar-img:hover { transform: scale(1.08); }
+}
+/* Touch devices have no hover, so a press is acknowledged with a short settle instead. */
+@media (hover: none) {
+  .focus-panel:active { transform: scale(0.985); border-color: var(--color-accent-dim); }
 }
 @media (prefers-reduced-motion: no-preference) {
   .is-revealed .resonance-line path { animation: resonanceDraw 900ms ease-out both; }

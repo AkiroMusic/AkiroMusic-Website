@@ -52,17 +52,26 @@ export function useAmbientParticles(canvasRef, options = {}) {
     context.globalAlpha = 1
   }
 
+  const spawnParticle = () => ({
+    x: Math.random() * width,
+    y: Math.random() * height,
+    radius: 1.5 + Math.random() * 2,
+    opacity: 0.3 + Math.random() * 0.5,
+    color: Math.random() < 0.15 ? '#b59be2' : options.color ?? '#ffbf43',
+    vx: (Math.random() - 0.5) * 7,
+    vy: -3 - Math.random() * 7
+  })
+
   const animate = time => {
     frameId = null
     if (destroyed || !active || document.hidden || motionQuery.matches) {
       stop()
       return
     }
-    if (!previousTime || time - previousTime >= 1000 / 30) {
-      const delta = previousTime ? Math.min((time - previousTime) / 1000, 0.1) : 0
-      previousTime = time
-      draw(delta)
-    }
+    const delta = previousTime ? Math.min((time - previousTime) / 1000, 0.1) : 0
+    previousTime = time
+    // Drawn on every frame: a fixed low frame rate reads as judder next to the rest of the page.
+    draw(delta)
     frameId = requestAnimationFrame(animate)
   }
 
@@ -81,6 +90,8 @@ export function useAmbientParticles(canvasRef, options = {}) {
 
   const resize = () => {
     const bounds = canvas.getBoundingClientRect()
+    const previousWidth = width
+    const previousHeight = height
     width = bounds.width
     height = bounds.height
     const pixelRatio = Math.min(window.devicePixelRatio || 1, 1.5)
@@ -90,18 +101,16 @@ export function useAmbientParticles(canvasRef, options = {}) {
     compact = window.matchMedia('(max-width: 768px), (pointer: coarse)').matches
     const count = compact ? Math.min(options.count ?? 25, 8) : options.count ?? 25
     canvas.dataset.particleCount = String(count)
-    particles.length = 0
-    for (let index = 0; index < count; index++) {
-      particles.push({
-        x: Math.random() * width,
-        y: Math.random() * height,
-        radius: 1.5 + Math.random() * 2,
-        opacity: 0.3 + Math.random() * 0.5,
-        color: Math.random() < 0.15 ? '#b59be2' : options.color ?? '#ffbf43',
-        vx: (Math.random() - 0.5) * 7,
-        vy: -3 - Math.random() * 7
-      })
+    // A resize rescales the field instead of re-rolling it, so the particles keep their
+    // arrangement; only the difference in count is spawned or dropped.
+    if (previousWidth > 0 && previousHeight > 0) {
+      for (const particle of particles) {
+        particle.x = particle.x * (width / previousWidth)
+        particle.y = particle.y * (height / previousHeight)
+      }
     }
+    while (particles.length > count) particles.pop()
+    while (particles.length < count) particles.push(spawnParticle())
     if (width && height && !motionQuery.matches) draw()
     syncAnimation()
   }

@@ -1,8 +1,7 @@
 import assert from 'node:assert/strict'
 
-// Entrances are timestamp-driven CSS animations carried over from the original site:
-// they start hidden but must complete without waiting for animation frames. The
-// player carries no reveal and must stay readable at animation frame zero.
+// CSS entrances must reach a readable final state without frame-by-frame stepping.
+// The player's separate slide-in is allowed to finish before checking its controls.
 async function assertEntranceReveal(locator, name, fixed = false) {
   const result = await locator.evaluate(async (element, isFixed) => {
     await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)))
@@ -64,8 +63,10 @@ export async function verifyPlayerAndLayout(page, origin) {
     const player = page.getByRole('region', { name: 'Music player', exact: true })
     await player.waitFor({ state: 'visible' })
     await player.getByRole('button', { name: 'Pause Memories in Motion', exact: true }).waitFor({ state: 'visible' })
+    // The player slides in; wait for that entrance so the readability check judges its resting state.
+    await player.evaluate(element => Promise.all(element.getAnimations({ subtree: true }).map(animation => animation.finished.catch(() => {}))))
     await assertEntranceReveal(player, 'Player controls', true)
-    console.log('PASS Entrances complete without animation frames while the player stays readable at frame zero')
+    console.log('PASS Entrances reach their final state; player controls are readable after the slide-in')
 
     await page.emulateMedia({ reducedMotion: 'reduce' })
     await page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))))

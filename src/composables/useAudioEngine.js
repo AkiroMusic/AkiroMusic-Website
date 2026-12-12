@@ -8,13 +8,17 @@ export function useAudioEngine() {
   const isPlaying = ref(false)
   const isLoading = ref(false)
   const error = ref(null)
+  const errorDetail = ref('')
   const currentTrackUrl = ref('')
   const currentTrack = ref(null)
+  // The track whose load failed, kept so the player can explain and offer a retry.
+  const failedTrack = ref(null)
   const currentTime = ref(0)
   const duration = ref(0)
   const audioData = ref(new Uint8Array(FREQUENCY_BIN_COUNT))
-  const waveformData = ref(new Uint8Array(FREQUENCY_BIN_COUNT).fill(128))
   const storedVolume = ref(0.8)
+  const muted = ref(false)
+  let previousVolume = 0.8
 
   let audioContext = null
   let analyserNode = null
@@ -25,15 +29,36 @@ export function useAudioEngine() {
   let animationId = null
   let disposed = false
 
+  // Volume and mute drive the output gain downstream of the analyser, so the visualiser
+  // keeps reading the true signal, and platforms where the element volume is read-only
+  // still get a working slider.
+  const applyGain = () => {
+    if (gainNode) gainNode.gain.value = muted.value ? 0 : storedVolume.value
+  }
   const volume = computed({
     get: () => storedVolume.value,
     set: (value) => {
       const number = Number(value)
       if (!Number.isFinite(number)) return
       storedVolume.value = Math.max(0, Math.min(1, number))
-      if (activeTrack) activeTrack.element.volume = storedVolume.value
+      // Dragging the slider off zero is an unmute in every player visitors already know.
+      if (storedVolume.value > 0) {
+        previousVolume = storedVolume.value
+        muted.value = false
+      }
+      applyGain()
     }
   })
+  const isMuted = computed(() => muted.value || storedVolume.value === 0)
+  function setMuted(value) {
+    muted.value = Boolean(value)
+    // Unmuting at zero volume returns to the last audible level instead of silence.
+    if (!muted.value && storedVolume.value === 0) storedVolume.value = previousVolume || 0.8
+    applyGain()
+  }
+  function toggleMute() {
+    setMuted(!isMuted.value)
+  }
 
   function isCurrent(track) {
     return !disposed && activeTrack === track
@@ -41,7 +66,6 @@ export function useAudioEngine() {
 
   function resetAnalysis() {
     audioData.value = new Uint8Array(FREQUENCY_BIN_COUNT)
-    waveformData.value = new Uint8Array(FREQUENCY_BIN_COUNT).fill(128)
   }
 
   function stopAnalysis() {
@@ -49,10 +73,14 @@ export function useAudioEngine() {
     animationId = null
   }
 
-  function syncTime(track) {
+  function syncTime(track, exact = false) {
     if (!isCurrent(track)) return
     const time = track.element.currentTime
-    currentTime.value = Number.isFinite(time) ? Math.max(0, time) : 0
+    const value = Number.isFinite(time) ? Math.max(0, time) : 0
+    // The readout only shows whole seconds: writing it on every animation frame would
+    // re-render the whole player up to 144 times a second for no visible change.
+    if (!exact && Math.abs(value - currentTime.value) < 0.1) return
+    currentTime.value = value
   }
 
   function canAnalyse() {
@@ -65,7 +93,6 @@ export function useAudioEngine() {
     animationId = null
     if (!canAnalyse()) return
     analyserNode.getByteFrequencyData(audioData.value)
-    analyserNode.getByteTimeDomainData(waveformData.value)
     syncTime(activeTrack)
     syncAnalysis()
   }
@@ -73,6 +100,21 @@ export function useAudioEngine() {
   function syncAnalysis() {
     if (!canAnalyse()) stopAnalysis()
     else if (animationId === null) animationId = requestAnimationFrame(analyse)
+  }
+
+  // Visitors get a sentence they can act on; the browser's own wording is kept for diagnosis.
+  function describeMediaError(mediaError) {
+    const code = Number(mediaError?.code)
+    if (code === 1) return 'Playback was interrupted. Please try again.'
+    if (code === 2) return 'The audio track could not be loaded. Check your connection and try again.'
+    if (code === 3) return 'This audio track could not be decoded in this browser.'
+    if (code === 4) return 'This audio format is not supported by this browser.'
+    return 'Unable to load or decode this audio track.'
+  }
+  function describePlayError(cause) {
+    if (cause?.name === 'NotAllowedError') return 'Playback was blocked. Press play to start listening.'
+    if (cause?.name === 'NotSupportedError') return cause.message
+    return 'Unable to start playback. Please try again.'
   }
 
   function disconnect(node) {
@@ -96,18 +138,19 @@ export function useAudioEngine() {
       analyser = context.createAnalyser()
       analyser.fftSize = FFT_SIZE
       gain = context.createGain()
-      gain.gain.value = 1
       analyser.connect(gain)
       gain.connect(context.destination)
       audioContext = context
       analyserNode = analyser
       gainNode = gain
+      applyGain()
       return true
     } catch (cause) {
       disconnect(analyser)
       disconnect(gain)
       closeContext(context)
-      error.value = cause?.message || 'Unable to initialize audio playback.'
+      errorDetail.value = cause?.message || ''
+      error.value = 'Audio playback is unavailable in this browser.'
       return false
     }
   }
@@ -156,9 +199,12 @@ export function useAudioEngine() {
     resetAnalysis()
   }
 
-  function failTrack(track, message) {
+  function failTrack(track, message, detail = '') {
     if (!isCurrent(track)) return
+    const failed = currentTrack.value ? { ...currentTrack.value, url: currentTrackUrl.value } : null
     releaseTrack()
+    failedTrack.value = failed
+    errorDetail.value = detail || message
     error.value = message
   }
 
@@ -167,6 +213,8 @@ export function useAudioEngine() {
     if (disposed) return Promise.resolve(false)
     releaseTrack()
     error.value = null
+    errorDetail.value = ''
+    failedTrack.value = null
     if (typeof url !== 'string' || !url.trim()) {
       error.value = 'Choose a valid audio track.'
       return Promise.resolve(false)
@@ -176,7 +224,6 @@ export function useAudioEngine() {
     try {
       const element = new Audio()
       element.preload = 'metadata'
-      element.volume = storedVolume.value
       track = { element, source: null, listeners: [], loaded: false, timeout: null, resolveLoad: null }
       const result = new Promise((resolve) => { track.resolveLoad = resolve })
       activeTrack = track
@@ -195,7 +242,7 @@ export function useAudioEngine() {
       listen('loadedmetadata', () => {
         track.loaded = true
         updateDuration()
-        syncTime(track)
+        syncTime(track, true)
         isLoading.value = playbackWanted && !isPlaying.value
         settleLoad(track, true)
       })
@@ -217,7 +264,7 @@ export function useAudioEngine() {
         finishPlay(playAttempt, false)
         isPlaying.value = false
         isLoading.value = !track.loaded
-        syncTime(track)
+        syncTime(track, true)
         stopAnalysis()
         resetAnalysis()
       })
@@ -231,7 +278,7 @@ export function useAudioEngine() {
         resetAnalysis()
       })
       listen('error', () => {
-        failTrack(track, element.error?.message || 'Unable to load or decode this audio track.')
+        failTrack(track, describeMediaError(element.error), element.error?.message || '')
       })
       track.timeout = setTimeout(() => {
         failTrack(track, 'The audio track took too long to load. Please try again.')
@@ -240,8 +287,12 @@ export function useAudioEngine() {
       element.load()
       return result
     } catch (cause) {
-      if (track && isCurrent(track)) failTrack(track, cause?.message || 'Unable to load this audio track.')
-      else error.value = cause?.message || 'Unable to load this audio track.'
+      const detail = cause?.message || ''
+      if (track && isCurrent(track)) failTrack(track, 'Unable to load this audio track.', detail)
+      else {
+        errorDetail.value = detail
+        error.value = 'Unable to load this audio track.'
+      }
       return Promise.resolve(false)
     }
   }
@@ -258,6 +309,7 @@ export function useAudioEngine() {
     playbackWanted = true
     isLoading.value = true
     error.value = null
+    errorDetail.value = ''
 
     const failed = (cause) => {
       if (!isCurrent(track) || playAttempt !== attempt) return
@@ -269,11 +321,12 @@ export function useAudioEngine() {
       isLoading.value = !track.loaded
       stopAnalysis()
       resetAnalysis()
-      error.value = cause?.message || 'Unable to start playback. Please try again.'
+      errorDetail.value = cause?.message || ''
+      error.value = describePlayError(cause)
     }
     const pending = []
     try {
-      if (!ensureAudio()) throw new Error(error.value)
+      if (!ensureAudio()) throw Object.assign(new Error(error.value), { name: 'NotSupportedError' })
       if (!track.source) {
         track.source = audioContext.createMediaElementSource(track.element)
         track.source.connect(analyserNode)
@@ -304,7 +357,7 @@ export function useAudioEngine() {
     finishPlay(playAttempt, false)
     if (activeTrack) {
       activeTrack.element.pause()
-      syncTime(activeTrack)
+      syncTime(activeTrack, true)
     }
     isPlaying.value = false
     isLoading.value = !!activeTrack && !activeTrack.loaded
@@ -354,15 +407,17 @@ export function useAudioEngine() {
     gainNode = null
     audioContext = null
     error.value = null
+    errorDetail.value = ''
+    failedTrack.value = null
   }
 
   if (typeof document !== 'undefined') document.addEventListener('visibilitychange', syncAnalysis)
   onUnmounted(cleanup)
 
   return {
-    isPlaying, isLoading, error, currentTrackUrl, currentTrack,
-    volume, currentTime, duration, audioData, waveformData,
-    initAudio, loadTrack, play, pause, toggle, seek, cleanup, _setTrackInfo,
+    isPlaying, isLoading, error, errorDetail, currentTrackUrl, currentTrack, failedTrack,
+    volume, muted, isMuted, currentTime, duration, audioData,
+    initAudio, loadTrack, play, pause, toggle, seek, setMuted, toggleMute, cleanup, _setTrackInfo,
     get _trackInfo() { return currentTrack.value }
   }
 }

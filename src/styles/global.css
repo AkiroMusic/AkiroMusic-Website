@@ -6,7 +6,8 @@
 }
 
 html {
-  font-size: 16px;
+  /* 100%, not 16px: the browser's own default font size preference must still scale the page. */
+  font-size: 100%;
   scroll-behavior: auto;
   scroll-padding-top: calc(var(--header-height) + 20px);
   background: var(--color-bg);
@@ -124,23 +125,38 @@ button, a, input, summary {
   opacity: 0.22;
 }
 
+/* A soft two-tone tint sits under the edge fades; the plain rgba layer is the fallback. */
+.section-backdrop::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background:
+    radial-gradient(ellipse at 12% 20%, rgba(181, 162, 196, 0.12), transparent 65%),
+    radial-gradient(ellipse at 90% 85%, rgba(143, 182, 189, 0.1), transparent 65%);
+}
+
+@supports (background: color-mix(in srgb, red 10%, transparent)) {
+  .section-backdrop::before {
+    background:
+      radial-gradient(ellipse at 12% 20%, color-mix(in srgb, var(--color-accent-2) 12%, transparent), transparent 65%),
+      radial-gradient(ellipse at 90% 85%, color-mix(in srgb, var(--color-accent-3) 10%, transparent), transparent 65%);
+  }
+}
+
 .section-backdrop::after {
   content: '';
   position: absolute;
   inset: 0;
   /* Edge fades dissolve each photograph into the page background so consecutive sections blend. */
-  background:
-    linear-gradient(
-      180deg,
-      var(--color-bg) 0px,
-      rgba(16, 16, 20, 0.72) 48px,
-      rgba(16, 16, 20, 0) 120px,
-      rgba(16, 16, 20, 0) calc(100% - 96px),
-      rgba(16, 16, 20, 0.72) calc(100% - 40px),
-      var(--color-bg) 100%
-    ),
-    radial-gradient(ellipse at 12% 20%, rgba(181, 162, 196, 0.12), transparent 65%),
-    radial-gradient(ellipse at 90% 85%, rgba(143, 182, 189, 0.1), transparent 65%);
+  background: linear-gradient(
+    180deg,
+    var(--color-bg) 0px,
+    rgba(16, 16, 20, 0.72) 48px,
+    rgba(16, 16, 20, 0) 120px,
+    rgba(16, 16, 20, 0) calc(100% - 96px),
+    rgba(16, 16, 20, 0.72) calc(100% - 40px),
+    var(--color-bg) 100%
+  );
 }
 
 .glass-panel {
@@ -266,8 +282,26 @@ button, a, input, summary {
   transition: background var(--transition-fast), border-color var(--transition-fast), color var(--transition-fast), transform var(--transition-fast);
 }
 
-.button:hover {
-  transform: translateY(-2px);
+/* Hover lift belongs to pointers; touch gets the press instead. */
+@media (hover: hover) and (pointer: fine) {
+  .button:hover {
+    transform: translateY(-2px);
+  }
+
+  .button-secondary:hover {
+    border-color: var(--color-accent);
+    background: rgba(232, 187, 100, 0.06);
+  }
+
+  .button-primary:hover {
+    background: var(--color-accent-bright);
+  }
+}
+
+@media (hover: none) {
+  .button:active {
+    transform: scale(0.98);
+  }
 }
 
 .button-primary {
@@ -275,19 +309,10 @@ button, a, input, summary {
   color: #21180b;
 }
 
-.button-primary:hover {
-  background: var(--color-accent-bright);
-}
-
 .button-secondary {
   background: transparent;
   border-color: rgba(244, 240, 232, 0.3);
   color: var(--color-text);
-}
-
-.button-secondary:hover {
-  border-color: var(--color-accent);
-  background: rgba(232, 187, 100, 0.06);
 }
 
 .icon-button {
@@ -341,12 +366,6 @@ button, a, input, summary {
   border: 0;
 }
 
-@media (hover: none) {
-  .button:hover {
-    transform: none;
-  }
-}
-
 @media (prefers-reduced-motion: reduce) {
   html {
     scroll-behavior: auto;
@@ -359,5 +378,126 @@ button, a, input, summary {
     transition-duration: 0.01ms !important;
     transition-delay: 0ms !important;
     scroll-behavior: auto !important;
+  }
+}
+
+/*
+ * Printing produces a document, not an interface: every section prints as arrived, the
+ * dark theme turns into black on white, and nothing fixed is repeated on each page.
+ */
+@media print {
+  :root {
+    --color-bg: #ffffff;
+    --color-text: #111111;
+    --color-text-secondary: #2f2f2f;
+    --color-text-muted: #4a4a4a;
+    --color-border: rgba(0, 0, 0, 0.25);
+    --glass-bg: #ffffff;
+    --glass-border: rgba(0, 0, 0, 0.2);
+    --glass-gold-border: rgba(0, 0, 0, 0.25);
+    --color-accent: #6b4a10;
+    --color-accent-bright: #6b4a10;
+    --color-accent-dim: rgba(107, 74, 16, 0.5);
+  }
+
+  @page {
+    margin: 16mm 14mm;
+  }
+
+  html,
+  body {
+    background: #ffffff !important;
+    background-image: none !important;
+    color: #111111;
+  }
+
+  .header-nav,
+  .sidebar-nav,
+  .mini-player,
+  .particles-canvas,
+  .section-backdrop,
+  .hero-background,
+  .scroll-cue,
+  .skip-link,
+  .copy-status,
+  .rotation-controls {
+    display: none !important;
+  }
+
+  .reveal,
+  .reveal-up,
+  .reveal-left,
+  .reveal-right,
+  .reveal-scale,
+  .reveal-fade {
+    opacity: 1 !important;
+    transform: none !important;
+    animation: none !important;
+  }
+
+  .sections-container {
+    padding-bottom: 0;
+  }
+
+  .sections-container > section {
+    overflow: visible;
+  }
+
+  .section-shell {
+    width: 100%;
+    padding-inline: 0;
+  }
+
+  .glass-panel,
+  .glass-warm,
+  .glass-quiet,
+  .glass-record,
+  .platform-card,
+  .contact-group,
+  .release-card,
+  .focus-panel,
+  .about-intro,
+  .artwork-caption {
+    background: #ffffff !important;
+    border-color: #cccccc !important;
+    box-shadow: none !important;
+  }
+
+  .glass-panel::before,
+  .glass-panel::after,
+  .section-backdrop::before {
+    display: none !important;
+  }
+
+  .button {
+    background: transparent !important;
+    border-color: #333333 !important;
+    color: #111111 !important;
+  }
+
+  .contact-handle,
+  .email-link,
+  .social-link,
+  .release-stream {
+    color: #111111 !important;
+  }
+
+  .artwork-frame {
+    background: #ffffff !important;
+    border-color: #cccccc !important;
+    box-shadow: none !important;
+  }
+
+  .playing-badge {
+    background: #eeeeee !important;
+    color: #111111 !important;
+  }
+
+  a {
+    text-decoration-color: #999999;
+  }
+
+  img {
+    break-inside: avoid;
   }
 }

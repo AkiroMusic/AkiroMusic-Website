@@ -59,12 +59,22 @@ useSurfaceMotion(elementRef, isInView)
   transition: border-color 180ms ease, background 180ms ease, transform 180ms var(--transition-ease-out), box-shadow 180ms ease;
 }
 
-/* Carried over from the original site: each card glows in its platform color. */
-.platform-card:hover {
-  border-color: color-mix(in srgb, var(--brand-color) 37%, transparent);
-  background: rgba(27, 27, 33, 0.85);
-  box-shadow: 0 0 30px color-mix(in srgb, var(--brand-color) 22%, transparent), var(--shadow-sm);
-  transform: translateY(-6px);
+/* Carried over from the original site: each card glows in its platform color. The plain
+   declarations are the fallback for engines without color-mix(). */
+@media (hover: hover) and (pointer: fine) {
+  .platform-card:hover {
+    border-color: var(--brand-color);
+    border-color: color-mix(in srgb, var(--brand-color) 37%, transparent);
+    background: rgba(27, 27, 33, 0.85);
+    box-shadow: 0 0 24px rgba(255, 255, 255, 0.06), var(--shadow-sm);
+    box-shadow: 0 0 30px color-mix(in srgb, var(--brand-color) 22%, transparent), var(--shadow-sm);
+    transform: translateY(-6px);
+  }
+
+  .platform-card:hover .platform-arrow {
+    color: var(--color-accent);
+    transform: translate(2px, -2px);
+  }
 }
 
 .platform-icon {
@@ -99,11 +109,6 @@ useSurfaceMotion(elementRef, isInView)
   color: var(--color-text-muted);
   flex-shrink: 0;
   transition: color 180ms ease, transform 180ms ease;
-}
-
-.platform-card:hover .platform-arrow {
-  color: var(--color-accent);
-  transform: translate(2px, -2px);
 }
 
 @media (max-width: 1024px) {
@@ -152,8 +157,10 @@ useSurfaceMotion(elementRef, isInView)
 }
 
 @media (hover: none) {
-  .platform-card:hover {
-    transform: none;
+  /* Pressing a card on a touch screen lights its brand edge; nothing sticks afterwards. */
+  .platform-card:active {
+    border-color: var(--brand-color);
+    background: rgba(27, 27, 33, 0.85);
   }
 }
 </style>

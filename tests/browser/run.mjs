@@ -8,6 +8,20 @@ import { verifyNavigation } from './navigation.mjs'
 import { verifyPlayerAndLayout } from './player-layout.mjs'
 import { verifyVisualBehavior } from './visual-behavior.mjs'
 import { verifySurfaceMotion } from './surface-motion.mjs'
+import { verifyFinalAudit } from './final-audit.mjs'
+import { verifyInteractionEdges } from './interaction-edges.mjs'
+import { verifyPerformance } from './performance.mjs'
+
+const checks = {
+  navigation: verifyNavigation,
+  player: verifyPlayerAndLayout,
+  visual: verifyVisualBehavior,
+  surface: verifySurfaceMotion,
+  audit: verifyFinalAudit,
+  edges: verifyInteractionEdges,
+  performance: verifyPerformance
+}
+const selected = process.argv.slice(2)
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '../..')
 const site = join(root, 'release', 'site')
@@ -45,10 +59,10 @@ try {
   page = await context.newPage()
   page.setDefaultTimeout(10000)
 
-  await verifyNavigation(page, origin)
-  await verifyPlayerAndLayout(page, origin)
-  await verifyVisualBehavior(page, origin)
-  await verifySurfaceMotion(page, origin)
+  for (const name of selected.length ? selected : Object.keys(checks)) {
+    assert.ok(checks[name], `Unknown browser check: ${name}`)
+    await checks[name](page, origin)
+  }
   assert.deepEqual(errors, [], 'Uncaught browser errors occurred')
   console.log('PASS No uncaught browser page errors')
   console.log('ALL BROWSER REGRESSION CHECKS PASSED')

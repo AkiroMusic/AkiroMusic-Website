@@ -6,7 +6,7 @@
     </picture>
     <canvas ref="canvasRef" class="particles-canvas" aria-hidden="true"></canvas>
 
-    <div class="hero-grid section-shell">
+    <div class="hero-grid section-shell" :class="{ 'is-revealed': isActive }">
       <div class="hero-intro glass-panel glass-warm">
         <p class="hero-kicker">A life between code & sound</p>
         <h1 id="home-title" class="hero-title">Akiro<span>Music</span></h1>
@@ -23,6 +23,10 @@
       </div>
       <FeaturedReleases class="hero-featured" @navigate="navigate" />
     </div>
+    <p class="scroll-cue" :class="{ 'is-revealed': isActive }" aria-hidden="true">
+      <span class="scroll-cue__track"></span>
+      <span class="scroll-cue__label">Scroll or swipe</span>
+    </p>
   </section>
 </template>
 
@@ -37,7 +41,7 @@ import FeaturedReleases from '../common/FeaturedReleases.vue'
 const emit = defineEmits(['navigate'])
 const navigate = index => emit('navigate', index)
 const canvasRef = ref(null)
-const { elementRef, isInView } = useInView({ threshold: 0.01, triggerOnce: false })
+const { elementRef, isInView, isActive } = useInView({ threshold: 0.01, triggerOnce: false })
 useSurfaceMotion(elementRef, isInView)
 const { pauseAnimation, resumeAnimation } = useAmbientParticles(canvasRef, { color: '#ffbf43', count: 25 })
 let pointerFrame = null
@@ -52,8 +56,9 @@ function resetPointer() {
 function onPointerMove(event) {
   if (event.pointerType !== 'mouse' || document.hidden || !matchMedia('(hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference)').matches) return
   if (pointerFrame !== null) cancelAnimationFrame(pointerFrame)
-  const x = (event.clientX / innerWidth - 0.5) * 8
-  const y = (event.clientY / innerHeight - 0.5) * 8
+  // A drift this side of 12px reads as depth without ever pulling the artwork off its axis.
+  const x = (event.clientX / innerWidth - 0.5) * 24
+  const y = (event.clientY / innerHeight - 0.5) * 24
   pointerFrame = requestAnimationFrame(() => {
     pointerFrame = null
     elementRef.value?.style.setProperty('--pointer-x', `${x}px`)
@@ -180,12 +185,42 @@ onUnmounted(resetPointer)
   background: var(--color-accent-dim);
 }
 .hero-featured {
-  transform: translate(var(--pointer-x, 0px), var(--pointer-y, 0px));
-  transition: transform 300ms ease-out;
+  translate: var(--pointer-x, 0px) var(--pointer-y, 0px);
+  transition: translate 420ms ease-out;
+}
+
+/* The first screen says how to move through the site, then the page turn is discovered. */
+.scroll-cue {
+  position: absolute;
+  inset-inline: 0;
+  bottom: 20px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  color: var(--color-text-muted);
+  font-family: var(--font-mono);
+  font-size: 11px;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  pointer-events: none;
+}
+
+.scroll-cue__track {
+  width: 1px;
+  height: 34px;
+  background: linear-gradient(180deg, transparent, var(--color-accent));
+  transform-origin: top;
+}
+
+@keyframes cueBreathe {
+  0%, 100% { opacity: 0.25; transform: scaleY(0.6); }
+  50% { opacity: 0.9; transform: scaleY(1); }
 }
 
 @media (prefers-reduced-motion: no-preference) {
-  .hero-intro { animation: revealUp 650ms var(--transition-ease-out) both; }
+  .is-revealed .hero-intro { animation: revealUp 650ms var(--transition-ease-out) backwards; }
+  .is-revealed .scroll-cue__track { animation: cueBreathe 2600ms ease-in-out infinite; }
 }
 
 @media (max-width: 900px) {

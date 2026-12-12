@@ -2,7 +2,7 @@
   <section id="contact" ref="elementRef" class="contact-section" tabindex="-1" aria-labelledby="contact-title">
     <SectionBackdrop name="contact" />
     <div class="section-shell" :class="{ 'is-revealed': isActive }">
-      <div class="contact-intro">
+      <div class="contact-intro reveal">
         <p class="section-kicker">04 / Contact</p>
         <h2 id="contact-title" class="section-heading contact-title">Let's <span>connect.</span></h2>
         <p class="section-copy contact-invitation">Music inquiries, collaborations, or a simple hello — reach out directly.</p>
@@ -45,7 +45,7 @@
         <p class="footer-text">&copy; {{ currentYear }} AkiroMusic. All rights reserved.</p>
       </footer>
     </div>
-    <div class="copy-status" role="status" aria-live="polite" aria-atomic="true"><p v-if="toastText" class="copy-toast">{{ toastText }}</p></div>
+    <div class="copy-status" role="status" aria-live="polite" aria-atomic="true"><Transition name="toast"><p v-if="toastText" class="copy-toast">{{ toastText }}</p></Transition></div>
   </section>
 </template>
 
@@ -57,7 +57,7 @@ import SectionBackdrop from '../common/SectionBackdrop.vue'
 import { useInView } from '../../composables/useInView'
 import { useSurfaceMotion } from '../../composables/useSurfaceMotion'
 
-const { elementRef, hasEntered, isInView, isActive } = useInView({ triggerOnce: false })
+const { elementRef, isInView, isActive } = useInView({ triggerOnce: false })
 useSurfaceMotion(elementRef, isInView)
 const socialLinks = platforms.filter(({ name }) => ['SoundCloud', 'Instagram', 'YouTube', 'Spotify'].includes(name))
 const currentYear = new Date().getFullYear()
@@ -209,6 +209,12 @@ onBeforeUnmount(() => { unmounted = true; clearTimeout(toastTimer) })
   pointer-events: none;
 }
 .copy-toast { max-width: 40rem; padding: 14px 20px; border: 1px solid var(--color-accent); border-radius: var(--radius-md); background: var(--color-bg); font-size: 0.875rem; overflow-wrap: anywhere; box-shadow: var(--shadow-md); }
+.toast-enter-active, .toast-leave-active { transition: opacity 200ms ease, transform 200ms var(--transition-ease-out); }
+.toast-enter-from, .toast-leave-to { opacity: 0; transform: translateY(10px); }
+/* A press on a touch screen answers with the accent immediately. */
+@media (hover: none) {
+  .email-link:active, .contact-handle:not(:disabled):active, .social-link:active { color: var(--color-accent); }
+}
 
 @media (max-width: 768px) {
   .contact-intro, .contact-details { grid-template-columns: minmax(0, 1fr); }

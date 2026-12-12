@@ -6,7 +6,7 @@
 
     <main id="main-content" class="sections-container" tabindex="-1">
       <HomeSection @navigate="scrollToSection" />
-      <AboutSection />
+      <AboutSection @navigate="scrollToSection" />
       <AlbumSection />
       <PlatformSection />
       <ContactSection />
@@ -29,15 +29,19 @@ import AlbumSection from './components/sections/AlbumSection.vue'
 import PlatformSection from './components/sections/PlatformSection.vue'
 import ContactSection from './components/sections/ContactSection.vue'
 
-const { currentSection, scrollToSection } = useScroll()
+const { currentSection, scrollToSection, turnPage } = useScroll()
 const audio = useAudioEngine()
 provide('audio', audio)
-let previousVolume = 0.8
 
 const onKeydown = event => {
   if (event.defaultPrevented || event.repeat || event.ctrlKey || event.metaKey || event.altKey) return
   if (event.target.closest?.('a, button, input, textarea, select, summary, [contenteditable], [role="slider"]')) return
-  if (!audio.currentTrackUrl?.value) return
+  if (!audio.currentTrackUrl?.value) {
+    // With nothing to play yet, Space pages down like the other page keys instead of
+    // letting the browser jump to a spot between two sections.
+    if (event.code === 'Space' && turnPage('down')) event.preventDefault()
+    return
+  }
 
   switch (event.code) {
     case 'Space':
@@ -47,12 +51,7 @@ const onKeydown = event => {
       break
     case 'KeyM':
       event.preventDefault()
-      if (audio.volume.value > 0) {
-        previousVolume = audio.volume.value
-        audio.volume.value = 0
-      } else {
-        audio.volume.value = previousVolume
-      }
+      audio.toggleMute()
       break
     case 'ArrowLeft':
     case 'ArrowRight':
